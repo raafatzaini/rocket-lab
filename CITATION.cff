@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use Rocket Lab in teaching or research, please cite it as below."
+title: "Rocket Lab: interactive simulations of rocket propulsion, sizing and staging"
+type: software
+authors:
+  - family-names: "Zaini"
+    given-names: "Raafat"
+    affiliation: "James Madison University"
+license: CC-BY-NC-SA-4.0
+date-released: 2026-11-20
+version: "1.0.0"
+keywords:
+  - rocket propulsion
+  - staging
+  - rocket equation
+  - space education
+  - interactive simulation
+  - open educational resources
+abstract: >-
+  A single-page set of 15 interactive, accessible classroom animations that explain
+  how rockets work, from lift-off and Max Q through the rocket equation, staging,
+  stage separation, nozzles, tanks, booster landing, orbit insertion and orbital
+  decay. Available in 15 languages. Conceived for ISAT 483 Space Futures at
+  James Madison University and developed with Claude.

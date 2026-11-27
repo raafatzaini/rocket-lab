@@ -1,0 +1,812 @@
+<!doctype html><html><head><meta charset=utf8><link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Rocket Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Public+Sans:wght@400;600;700&display=swap">
+<style>
+/* Layout: a presenter's console. Title rail, tab strip of simulations, then a stage: canvas + transport on the left, readouts and knobs on the right. */
+:root{
+  --bg:#F7F4FA; --surface:#FDFCFE; --ink:#1E1030; --muted:#5A4F6C; --line:#E4DCEE;
+  --purple:#450084; --gold:#CBB677; --gold-ink:#7A5E16; --orange:#C2410C; --gray:#6B6478; --lav:#B9A3D3;
+  --body:#FDFCFE; --gas:#F6E3D3; --sky:#EEE8F5; --ground:#E4DCEE; --on-accent:#F7F4FA;
+  --display:'Oswald','Arial Narrow',Arial,sans-serif; --text:'Public Sans',Arial,Helvetica,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#140A20; --surface:#1E1230; --ink:#F1ECF7; --muted:#B8ABC9; --line:#35264B;
+  --purple:#C29BF0; --gold:#DCC98F; --gold-ink:#DCC98F; --orange:#F2925A; --gray:#A59BB3; --lav:#5E4A7C;
+  --body:#EDE6F5; --gas:#4A2C25; --sky:#1B0F2B; --ground:#2C1E40; --on-accent:#140A20; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#140A20; --surface:#1E1230; --ink:#F1ECF7; --muted:#B8ABC9; --line:#35264B;
+  --purple:#C29BF0; --gold:#DCC98F; --gold-ink:#DCC98F; --orange:#F2925A; --gray:#A59BB3; --lav:#5E4A7C;
+  --body:#EDE6F5; --gas:#4A2C25; --sky:#1B0F2B; --ground:#2C1E40; --on-accent:#140A20; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--text);font-size:16px;line-height:1.45}
+.wrap{max-width:1360px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;border-bottom:3px solid var(--gold);padding-bottom:12px}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(28px,4vw,40px);margin:0;letter-spacing:.5px;color:var(--purple)}
+header p{margin:0;color:var(--muted)}
+header .course{flex-basis:100%;font:700 13px var(--text);letter-spacing:1.5px;text-transform:uppercase;color:var(--gold-ink)}
+header .course-by{flex-basis:100%;font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{font:600 15px var(--text);padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--purple);border-color:var(--purple);color:var(--on-accent)}
+.tabs button:focus-visible,.ctl button:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media (max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.main{display:flex;flex-direction:column;gap:10px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stepline{display:flex;align-items:center;gap:12px;min-height:44px}
+.chip{font:700 13px var(--text);letter-spacing:1px;text-transform:uppercase;color:var(--on-accent);background:var(--purple);border-radius:999px;padding:6px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#steplabel{font:600 clamp(17px,2vw,22px) var(--text);margin:0;text-wrap:balance}
+canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;border-radius:10px;background:var(--sky)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ctl button{min-width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 18px var(--text);cursor:pointer;padding:0 12px}
+.ctl button.play{background:var(--purple);color:var(--on-accent);border-color:var(--purple);min-width:64px}
+.ctl .scrub{flex:1 1 200px;display:flex;align-items:center;gap:10px;min-width:0}
+.ctl input[type=range]{flex:1;min-width:0;accent-color:var(--purple)}
+#time{font:600 15px var(--text);font-variant-numeric:tabular-nums;min-width:90px;text-align:right;color:var(--muted)}
+.ctl select{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px var(--text);padding:0 8px}
+aside{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card h2{font:600 13px var(--text);letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:0}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px}
+dt{color:var(--muted)}
+dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.param{display:flex;flex-direction:column;gap:4px}
+.param .row{display:flex;justify-content:space-between;gap:8px}
+.param output{font-weight:700;font-variant-numeric:tabular-nums}
+.param input{width:100%;accent-color:var(--purple)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px var(--text);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--purple);border-color:var(--purple);color:var(--on-accent)}
+.note{margin:0;color:var(--muted);font-size:15px}
+.keys{font-size:14px;color:var(--muted);margin:0}
+kbd{font:600 12px var(--text);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--bg);color:var(--ink)}
+.psel{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px var(--text);padding:0 8px;margin-top:4px}
+.psel:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.reset{align-self:flex-start;font:600 14px var(--text);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer}
+.stage:fullscreen{background:var(--bg);padding:20px;grid-template-columns:minmax(0,1fr) 320px;align-content:center}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+.nojs{background:var(--gold);color:#1E1030;border-radius:12px;padding:14px 16px;font-weight:600}
+@media (max-width:600px){.ctl button{min-width:44px;height:44px;padding:0 10px;font-size:16px}.ctl .scrub{flex-basis:100%;order:10}.tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.tabs button{white-space:nowrap}}
+canvas,.ctl button,.tabs button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+canvas:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.lic{margin:28px 0 8px;padding-top:14px;border-top:1px solid var(--line,#ddd);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.lic a{display:inline-flex;gap:6px;align-items:center;font-weight:700;color:inherit}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+
+<main class="wrap">
+  <div class="nojs" id="nojs">This preview blocks JavaScript, so the simulations can’t run here. Canvas file previews and the iPhone Files app both do this. Open Rocket Lab from its web link instead: in Canvas, add it as an External URL set to open in a new tab.</div>
+  <header>
+    <p class="course">ISAT 483 Space Futures · James Madison University</p>
+    <h1>Rocket Lab</h1>
+    <p>Pause, step and scrub each class animation while you explain it. Readouts update at every frame.</p>
+    <p class="course-by">Instructors: Raafat Zaini &amp; Shannon Conley</p>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Simulations" id="tabs"></nav>
+  <section class="stage" id="stage" role="tabpanel">
+    <div class="main">
+      <div class="stepline"><span class="chip" id="stepchip">Step 1 / 1</span><p id="steplabel">—</p></div>
+      <canvas id="cv" width="1000" height="600" role="img" aria-label="Simulation" aria-describedby="cvdesc" tabindex="0"></canvas>
+      <p id="cvdesc" class="sr-only"></p><p id="live" class="sr-only" aria-live="polite"></p>
+      <div class="ctl" id="ctl">
+        <button id="bReset" aria-label="Back to start" title="Back to start (Home)">⏮</button>
+        <button id="bPrev" aria-label="Previous step" title="Previous step (←)">◀ Step</button>
+        <button id="bPlay" class="play" aria-label="Play" title="Play / pause (Space)">▶</button>
+        <button id="bNext" aria-label="Next step" title="Next step (→)">Step ▶</button>
+        <div class="scrub" id="scrubWrap"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline"><span id="time">0.0 s</span></div>
+        <select id="speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        <button id="bFull" aria-label="Full screen" title="Full screen (F)">⛶</button>
+      </div>
+    </div>
+    <aside>
+      <div class="card"><h2>Readouts</h2><dl id="readouts"></dl></div>
+      <div class="card" id="paramCard"><h2>Adjust</h2><div id="params" style="display:flex;flex-direction:column;gap:12px"></div><button class="reset" id="bDefaults">Reset values</button></div>
+      <div class="card"><h2>Point out</h2><p class="note" id="note"></p>
+        <p class="keys"><kbd>Space</kbd> play/pause · <kbd>←</kbd><kbd>→</kbd> step · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> nudge · <kbd>Home</kbd> start · <kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> switch · <kbd>F</kbd> full screen</p><p class="keys" id="keyhint">Shortcuts work when the picture has focus: click it or Tab to it.</p></div>
+    </aside>
+  </section>
+  <footer class="lic">
+    <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" hreflang="en"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="700" font-family="Arial,sans-serif" fill="currentColor">cc</text></svg>CC BY-NC-SA 4.0</a>
+    <span id="licA">© 2026 Raafat Zaini · Developed with Claude</span>
+    <span id="licB">Free to share and adapt for non-commercial use, with credit, under the same licence.</span>
+  </footer>
+</main>
+
+<script>
+(function(){
+var nj=document.getElementById('nojs');if(nj)nj.hidden=true;
+if(!(document.fullscreenEnabled&&document.documentElement.requestFullscreen)){var fb=document.getElementById('bFull');if(fb)fb.hidden=true;}
+const W=1000,H=600,g0=9.81;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let C={};
+function theme(){const s=getComputedStyle(document.documentElement);['bg','surface','ink','muted','line','purple','gold','gold-ink','orange','gray','lav','body','gas','sky','ground'].forEach(k=>C[k]=s.getPropertyValue('--'+k).trim());}
+function fit(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(r.width>0){cv.width=Math.round(r.width*d);cv.height=Math.round(r.width*H/W*d);}}
+const FF='"Public Sans", Arial, sans-serif';
+function txt(s,x,y,o){o=o||{};ctx.font=(o.w||600)+' '+(o.s||22)+'px '+FF;ctx.fillStyle=o.c||C.ink;ctx.textAlign=o.a||'left';ctx.textBaseline=o.b||'alphabetic';ctx.fillText(s,x,y);}
+function arrow(x1,y1,x2,y2,col,w){w=w||10;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.lineCap='butt';const a=Math.atan2(y2-y1,x2-x1),h=w*3,len=Math.hypot(x2-x1,y2-y1);if(len<2)return;
+  const hh=Math.min(h,len);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-Math.cos(a)*hh*0.8,y2-Math.sin(a)*hh*0.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-hh*Math.cos(a-0.45),y2-hh*Math.sin(a-0.45));ctx.lineTo(x2-hh*Math.cos(a+0.45),y2-hh*Math.sin(a+0.45));ctx.closePath();ctx.fill();}
+function rocket(cx,by,s){ctx.save();ctx.translate(cx,by);ctx.scale(s,s);
+  ctx.fillStyle=C.gray;ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(18,0);ctx.lineTo(12,-22);ctx.lineTo(-12,-22);ctx.closePath();ctx.fill();
+  ctx.fillStyle=C.gold;[-1,1].forEach(d=>{ctx.beginPath();ctx.moveTo(d*32,-22);ctx.lineTo(d*62,12);ctx.lineTo(d*62,-34);ctx.lineTo(d*32,-96);ctx.closePath();ctx.fill();});
+  ctx.fillStyle=C.body;ctx.fillRect(-32,-262,64,240);ctx.strokeStyle=C.purple;ctx.lineWidth=4;ctx.strokeRect(-32,-262,64,240);
+  ctx.fillStyle=C.purple;ctx.fillRect(-32,-206,64,22);ctx.beginPath();ctx.moveTo(-32,-262);ctx.quadraticCurveTo(-30,-320,0,-344);ctx.quadraticCurveTo(30,-320,32,-262);ctx.closePath();ctx.fill();ctx.restore();}
+function flame(cx,by,s,L,t){if(L<=1)return;ctx.save();ctx.translate(cx,by);ctx.scale(s,s);const j=7*Math.sin(t*41)+5*Math.sin(t*27+1),grd=ctx.createLinearGradient(0,0,0,L+j);
+  grd.addColorStop(0,'#fff6d6');grd.addColorStop(0.35,'#F2A93B');grd.addColorStop(1,'rgba(230,90,40,0)');ctx.fillStyle=grd;
+  ctx.beginPath();ctx.moveTo(-16,0);ctx.quadraticCurveTo(-26,L*0.4,0,L+j);ctx.quadraticCurveTo(26,L*0.4,16,0);ctx.closePath();ctx.fill();ctx.restore();}
+function clear(col){ctx.fillStyle=col||C.sky;ctx.fillRect(0,0,W,H);}
+function line(x1,y1,x2,y2,col,w,dash){ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);}
+const n0=v=>Math.round(v).toLocaleString('en-US');
+const nf=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const hash=i=>{const x=Math.sin(i*12.9898+78.233)*43758.5453;return x-Math.floor(x);};
+
+/* ---------- nozzle gas dynamics (ideal, gamma 1.2) ---------- */
+const G=1.2,PC=7.0,PA_SEA=0.101325/PC,CSTAR=1800;
+function aRat(M){return (1/M)*Math.pow((2/(G+1))*(1+(G-1)/2*M*M),(G+1)/(2*(G-1)));}
+function machSup(e){if(e<=1)return 1;let lo=1,hi=30;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(aRat(m)<e)lo=m;else hi=m;}return (lo+hi)/2;}
+function machSub(e){if(e<=1)return 1;let lo=0.001,hi=1;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(aRat(m)>e)lo=m;else hi=m;}return (lo+hi)/2;}
+function pRat(M){return Math.pow(1+(G-1)/2*M*M,-G/(G-1));}
+const KCF=2*G*G/(G-1)*Math.pow(2/(G+1),(G+1)/(G-1));
+function cfIdeal(e,pa){const pe=pRat(machSup(e));return Math.sqrt(KCF*(1-Math.pow(pe,(G-1)/G)))+e*(pe-pa);}
+function sepRatio(pa){let lo=1,hi=1000;for(let i=0;i<50;i++){const m=Math.sqrt(lo*hi);if(pRat(machSup(m))>0.35*pa)lo=m;else hi=m;}return lo;}
+function cf(e,pa){if(pa>0){const pe=pRat(machSup(e));if(pe<0.35*pa){const es=sepRatio(pa);return cfIdeal(es,pa);}}return cfIdeal(e,pa);}
+
+/* ---------- landing + orbit helpers ---------- */
+const MU=398600.4418,RE=6371;
+const nice=x=>{const p=Math.pow(10,Math.floor(Math.log10(x))),m=x/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;};
+function sci(v){if(!(v>0))return '0';const e=Math.floor(Math.log10(v)),m=v/Math.pow(10,e),S='⁰¹²³⁴⁵⁶⁷⁸⁹';return m.toFixed(1)+' × 10'+(e<0?'⁻':'')+String(Math.abs(e)).split('').map(d=>S[+d]).join('');}
+function seek(arr,key,t){let lo=0,hi=arr.length-1;if(t<=arr[0][key])return{i:0,w:0};if(t>=arr[hi][key])return{i:hi,w:0};while(hi-lo>1){const m=(lo+hi)>>1;if(arr[m][key]<=t)lo=m;else hi=m;}const sp=arr[hi][key]-arr[lo][key];return{i:lo,w:sp>0?(t-arr[lo][key])/sp:0};}
+function mix(arr,s){const a=arr[s.i],b=arr[Math.min(arr.length-1,s.i+1)],o={};for(const k in a)o[k]=a[k]*(1-s.w)+b[k]*s.w;return o;}
+function orbEl(x,y,vx,vy){const r=Math.hypot(x,y),v2=vx*vx+vy*vy,en=v2/2-MU/r,hm=x*vy-y*vx,e=Math.sqrt(Math.max(0,1+2*en*hm*hm/(MU*MU))),p=hm*hm/MU,rv=x*vx+y*vy,bound=en<0;
+  return{r,v:Math.sqrt(v2),en,e,rp:p/(1+e),ra:bound?p/(1-e):Infinity,T:bound?2*Math.PI*Math.sqrt(Math.pow(-MU/(2*en),3)/MU):Infinity,ex:((v2-MU/r)*x-rv*vx)/MU,ey:((v2-MU/r)*y-rv*vy)/MU,bound};}
+const fmtT=s=>s<10800?n0(s/60)+' min':nf(s/3600,1)+' h';
+function booster(cx,by,s,legs){ctx.save();ctx.translate(cx,by);ctx.scale(s,s);
+  ctx.fillStyle=C.gray;ctx.beginPath();ctx.moveTo(-15,14);ctx.lineTo(15,14);ctx.lineTo(9,0);ctx.lineTo(-9,0);ctx.closePath();ctx.fill();
+  if(legs>=0){ctx.strokeStyle=C.ink;ctx.lineCap='round';[-1,1].forEach(d=>{const ex=d*(24+40*legs),ey=-92+108*legs;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(d*22,-8);ctx.lineTo(ex,ey);ctx.stroke();ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(d*22,-60);ctx.lineTo((d*22+ex)/2,(-8+ey)/2);ctx.stroke();});ctx.lineCap='butt';}
+  ctx.fillStyle=C.body;ctx.fillRect(-22,-300,44,300);ctx.strokeStyle=C.purple;ctx.lineWidth=4;ctx.strokeRect(-22,-300,44,300);
+  ctx.fillStyle=C.purple;ctx.fillRect(-22,-300,44,26);
+  ctx.fillStyle=C.gray;ctx.fillRect(22,-268,16,14);ctx.fillRect(-38,-268,16,14);ctx.fillRect(22,-240,8,8);ctx.fillRect(-30,-240,8,8);
+  ctx.restore();}
+function burst(x,y,t){for(let i=0;i<9;i++){const a=i/9*Math.PI*2+t,R=26+10*Math.sin(t*9+i);ctx.fillStyle=i%2?C.orange:C.gold;ctx.globalAlpha=0.75;ctx.beginPath();ctx.arc(x+Math.cos(a)*R*0.9,y-Math.abs(Math.sin(a))*R,18,0,7);ctx.fill();}ctx.globalAlpha=1;}
+
+/* ---------- simulations ---------- */
+const SIMS=[
+{id:'pad',tab:'On the pad',
+ note:'On the pad the net force is always zero: the pad (then the clamps) makes up whatever difference there is between T and W. Pause at each step and ask students to predict the next one.',
+ params:[{k:'tw',label:'Full-throttle T/W',min:1.1,max:2,step:0.05,v:1.3,f:v=>v.toFixed(2)},{k:'hold',label:'Hold-down time',min:0,max:3,step:0.5,v:1.5,f:v=>v.toFixed(1)+' s'}],
+ dur:P=>11+P.hold,rate:()=>1,tfmt:t=>t.toFixed(1)+' s',
+ steps:P=>{const r=5+P.hold;return[{t:0,label:'Engines off: the pad holds up the full weight'},{t:1,label:'Ignition: thrust starts to build'},{t:1+2/P.tw,label:'T = ½ W: pad support N = W − T = ½ W'},{t:1+4/P.tw,label:'T = W: pad support falls to zero'},{t:5,label:'Full thrust: T is bigger than W, so the clamps pull down'},{t:r,label:'Release: net force T − W points up'},{t:r+4,label:'Climbing: a = g (T/W − 1)'}];},
+ draw(t,P){const r=5+P.hold,Tw=t>1?Math.min(P.tw,P.tw*(t-1)/4):0,rel=t>=r,u=Math.max(0,t-r),a=rel?g0*(P.tw-1):0,h=0.5*a*u*u,v=a*u;
+  const N=rel?0:Math.max(0,1-Tw),Cl=rel?0:Math.max(0,Tw-1),gy=470,cx=290,s=150,by=gy-30-h*3;
+  clear();ctx.fillStyle=C.ground;ctx.fillRect(0,gy,W,H-gy);
+  flame(cx,by,1,Tw*110,t);ctx.fillStyle=C.gold;ctx.fillRect(cx-90,gy-30,180,30);
+  if(!rel){ctx.fillStyle=C.gray;ctx.fillRect(cx-76,gy-52,14,22);ctx.fillRect(cx+62,gy-52,14,22);}
+  rocket(cx,by,1);
+  if(Tw>0.02){arrow(cx-130,by-20,cx-130,by-20-Tw*s,C.purple,12);txt('T',cx-156,by-10-Tw*s/2,{s:32,w:700,c:C.purple,a:'right'});}
+  arrow(cx+130,by-170,cx+130,by-170+s,C.ink,12);txt('W',cx+156,by-160+s/2,{s:32,w:700});
+  if(N>0.02){arrow(cx,by+14+N*s,cx,by+14,C['gold-ink'],12);txt('N',cx+22,by+24+N*s/2,{s:32,w:700,c:C['gold-ink']});}
+  if(Cl>0.02){arrow(cx,by+14,cx,by+14+Cl*s,C['gold-ink'],12);txt('C',cx+22,by+24+Cl*s/2,{s:32,w:700,c:C['gold-ink']});}
+  // force balance columns
+  const base=440,k=170,ux=650,dx=810,cw=100;txt('Force balance',780,52,{s:24,w:700,a:'center',c:C.muted});
+  ctx.fillStyle=C.purple;ctx.fillRect(ux,base-Tw*k,cw,Tw*k);ctx.fillStyle=C.gold;ctx.fillRect(ux,base-(Tw+N)*k,cw,N*k);
+  ctx.fillStyle=C.ink;ctx.fillRect(dx,base-k,cw,k);ctx.fillStyle=C['gold-ink'];ctx.fillRect(dx,base-(1+Cl)*k,cw,Cl*k);
+  line(620,base,940,base,C.muted,2);txt('Up',ux+cw/2,base+30,{s:22,a:'center'});txt('T + N',ux+cw/2,base+56,{s:20,a:'center',c:C.muted});
+  txt('Down',dx+cw/2,base+30,{s:22,a:'center'});txt('W + C',dx+cw/2,base+56,{s:20,a:'center',c:C.muted});
+  if(!rel)txt('=',(ux+cw+dx)/2,base-k/2,{s:44,w:700,a:'center',b:'middle'});else txt('>',(ux+cw+dx)/2,base-k/2,{s:44,w:700,a:'center',b:'middle',c:C.orange});
+  return[['Time',t.toFixed(1)+' s'],['Thrust T',Tw.toFixed(2)+' W'],['Weight W','1.00 W'],['Pad support N',N.toFixed(2)+' W'],['Clamp force C',Cl.toFixed(2)+' W'],['Net force',rel?(P.tw-1).toFixed(2)+' W up':'0'],['Acceleration',a.toFixed(2)+' m/s²'],['Speed',v.toFixed(1)+' m/s'],['Altitude',h.toFixed(1)+' m']];}},
+
+{id:'liftoff',tab:'Lift-off race',
+ note:'All three engines burn propellant, but the rocket with T/W below 1 never moves: its energy goes into the exhaust. Altitude grows with the square of time, so the gap opens fast.',
+ params:[{k:'b',label:'Middle rocket T/W',min:0.8,max:2.5,step:0.05,v:1.2,f:v=>v.toFixed(2)}],
+ dur:()=>8,rate:()=>1,tfmt:t=>t.toFixed(1)+' s',
+ steps:()=>[{t:0,label:'Engines lit, still clamped to the pad'},{t:1,label:'Clamps release'},{t:3,label:'2 s after release'},{t:5,label:'4 s after release'},{t:8,label:'7 s after release'}],
+ draw(t,P){const R=[0.9,P.b,1.8],X=[300,560,820],gy=530,px=2;clear();
+  ctx.fillStyle=C.purple;ctx.fillRect(0,gy,W,H-gy);
+  for(let m=0;m<=250;m+=50){const y=gy-16-m*px;if(y<20)break;line(60,y,960,y,C.line,1,[4,6]);txt(m+' m',50,y+7,{s:18,a:'right',c:C.muted,w:500});}
+  const out=[['Time since release',Math.max(0,t-1).toFixed(1)+' s']];
+  R.forEach((r,i)=>{const a=g0*Math.max(0,r-1),u=Math.max(0,t-1),h=0.5*a*u*u,v=a*u,by=gy-16-h*px;
+   flame(X[i],by,0.55,110*Math.min(r,2),t);ctx.fillStyle=C.gold;ctx.fillRect(X[i]-50,gy-16,100,16);rocket(X[i],by,0.55);
+   txt('T/W = '+r.toFixed(2),X[i],gy+44,{s:24,w:700,a:'center',c:C.bg});
+   txt(r>1?'a = '+a.toFixed(1)+' m/s²':'a = 0 (stays)',X[i],40,{s:22,w:700,a:'center',c:C.purple});
+   out.push(['T/W '+r.toFixed(2),n0(h)+' m · '+v.toFixed(0)+' m/s']);});
+  return out;}},
+
+{id:'burn',tab:'Burning mass',
+ note:'Thrust stays constant, but the mass falls every second, so a = T/m − g keeps climbing. Real vehicles throttle down near burnout to cap the g-load.',
+ params:[{k:'T',label:'Thrust',min:3000,max:12000,step:100,v:7000,f:v=>n0(v)+' kN'},{k:'m0',label:'Lift-off mass',min:200,max:800,step:10,v:500,f:v=>v+' t'},{k:'mp',label:'Propellant',min:50,max:700,step:10,v:350,f:v=>v+' t'},{k:'ve',label:'Exhaust velocity',min:2000,max:4500,step:50,v:3000,f:v=>n0(v)+' m/s'}],
+ calc(P){const mp=Math.min(P.mp,P.m0-20),md=P.T*1000/P.ve,tb=mp*1000/md;return{mp,md,tb};},
+ dur(P){return this.calc(P).tb;},rate(P){return this.calc(P).tb/8;},tfmt:t=>t.toFixed(0)+' s',
+ steps(P){const c=this.calc(P);return[0,0.25,0.5,0.75,1].map(f=>({t:c.tb*f,label:f===0?'Lift-off: full tanks':f===1?'Burnout: tanks empty':Math.round(f*100)+'% of the propellant burned'}));},
+ draw(t,P){const c=this.calc(P),m=t=>P.m0*1000-c.md*t,acc=t=>P.T*1000/m(t)-g0;clear(C.surface);
+  const x0=100,x1=640,y0=520,y1=70,aEnd=acc(c.tb),a0=acc(0),amax=Math.max(10,Math.ceil(aEnd/10)*10),amin=Math.min(0,Math.floor(a0/5)*5);
+  const xs=v=>x0+v/c.tb*(x1-x0),ys=v=>y0-(v-amin)/(amax-amin)*(y0-y1);
+  for(let v=amin;v<=amax;v+=amax>60?20:10){line(x0,ys(v),x1,ys(v),C.line,1);txt(String(v),x0-12,ys(v)+7,{s:18,a:'right',c:C.muted,w:500});}
+  for(let gg=1;gg*g0<amax;gg++){line(x0,ys(gg*g0),x1,ys(gg*g0),C['gold-ink'],2,[8,8]);txt(gg+' g',x1-4,ys(gg*g0)-8,{s:18,a:'right',c:C['gold-ink']});}
+  [0,0.5,1].forEach(f=>txt(n0(c.tb*f),xs(c.tb*f),y0+28,{s:18,a:'center',c:C.muted,w:500}));
+  txt('time since lift-off (s)',(x0+x1)/2,y0+60,{s:18,a:'center',c:C.muted,w:500});txt('acceleration (m/s²)',x0-80,40,{s:18,c:C.muted,w:500});
+  ctx.strokeStyle=C.lav;ctx.lineWidth=4;ctx.beginPath();for(let i=0;i<=100;i++){const tt=c.tb*i/100;i?ctx.lineTo(xs(tt),ys(acc(tt))):ctx.moveTo(xs(tt),ys(acc(tt)));}ctx.stroke();
+  ctx.strokeStyle=C.purple;ctx.lineWidth=6;ctx.beginPath();for(let i=0;i<=100;i++){const tt=t*i/100;i?ctx.lineTo(xs(tt),ys(acc(tt))):ctx.moveTo(xs(tt),ys(acc(tt)));}ctx.stroke();
+  ctx.fillStyle=C.orange;ctx.beginPath();ctx.arc(xs(t),ys(acc(t)),10,0,7);ctx.fill();
+  if(a0<0)txt('T/W below 1: it sits on the pad until enough propellant is gone',x0+10,y1+20,{s:18,c:C.orange});
+  // mass column
+  const bx=760,bw=150,base=520,sc=420/(P.m0*1000),dry=(P.m0-c.mp)*1000,prop=Math.max(0,m(t)-dry);
+  ctx.fillStyle=C.purple;ctx.fillRect(bx,base-dry*sc,bw,dry*sc);ctx.fillStyle=C.gold;ctx.fillRect(bx,base-(dry+prop)*sc,bw,prop*sc);
+  ctx.strokeStyle=C.line;ctx.lineWidth=2;ctx.strokeRect(bx,base-P.m0*1000*sc,bw,P.m0*1000*sc);
+  txt('Mass now',bx+bw/2,base-P.m0*1000*sc-16,{s:20,a:'center',c:C.muted});
+  txt(n0(m(t)/1000)+' t',bx+bw/2,base+32,{s:24,w:700,a:'center'});
+  const a=acc(t),vv=P.ve*Math.log(P.m0*1000/m(t))-g0*t;
+  return[['Time',t.toFixed(0)+' s'],['Mass',n0(m(t)/1000)+' t'],['Mass flow ṁ',n0(c.md)+' kg/s'],['Lift-off T/W',(P.T*1000/(P.m0*1000*g0)).toFixed(2)],['Acceleration',a.toFixed(1)+' m/s²'],['In g’s',(a/g0).toFixed(2)+' g'],['Speed, no drag',n0(Math.max(0,vv))+' m/s'],['Burn time',n0(c.tb)+' s']];}},
+
+{id:'max-q',tab:'Max Q',
+ note:'Dynamic pressure q = ½ρv². Speed climbs while the air thins (density halves about every 6 km), so q rises, peaks, then falls. Switch on the throttle-down to see the peak drop. Illustrative vertical climb of the 500 t class rocket, C_D·A = 5 m², no wind.',
+ params:[{k:'thr',label:'Throttle plan',type:'choice',options:['Full thrust','70% from 35–65 s'],v:0},{k:'T',label:'Full thrust',min:5500,max:10000,step:100,v:7000,f:v=>n0(v)+' kN'}],
+ cache:{},
+ run(P){const key=P.thr+'|'+P.T;if(this.cache[key])return this.cache[key];const out=[];let m=5e5,h=0,v=0;const dt=0.1,md=P.T*1000/3000;
+  for(let i=0;i<=1500;i++){const t=i*dt,k=(P.thr===1&&t>=35&&t<=65)?0.7:1,F=P.T*1000*k,rho=1.225*Math.exp(-h/8500),q=0.5*rho*v*v,D=q*5;
+   if(i%5===0)out.push({t,h,v,rho,q,D,k,m});const a=Math.max(0,(F-D)/m-g0);v+=a*dt;h+=v*dt;m-=md*k*dt;}
+  this.cache[key]=out;return out;},
+ at(P,t){const d=this.run(P),f=Math.min(d.length-1,Math.max(0,t*2)),i=Math.floor(f),j=Math.min(d.length-1,i+1),w=f-i,o={};for(const k in d[i])o[k]=d[i][k]*(1-w)+d[j][k]*w;return o;},
+ peak(P){const d=this.run(P);let b=d[0];d.forEach(x=>{if(x.q>b.q)b=x;});return b;},
+ dur:()=>150,rate:()=>15,tfmt:t=>'T+'+t.toFixed(0)+' s',
+ steps(P){const d=this.run(P),pk=this.peak(P),a=d.find(x=>x.q>=10000),b=d.find(x=>x.t>pk.t&&x.q<=pk.q/2);
+  const s=[{t:0,label:'Lift-off: still slow, so q is near zero'}];if(a&&a.t<pk.t)s.push({t:a.t,label:'q passes 10 kPa: speed is climbing fast'});
+  if(P.thr===1){s.push({t:35,label:'Throttle down to 70% to ease the load'});s.push({t:65,label:'Throttle back up: the air is thin enough'});}
+  s.push({t:pk.t,label:'Max Q: '+nf(pk.q/1000,1)+' kPa at '+nf(pk.h/1000,1)+' km, '+n0(pk.v)+' m/s'});
+  if(b)s.push({t:b.t,label:'Past Max Q: thinner air, q has halved'});s.push({t:150,label:'T+150 s: almost no air, q near zero'});return s.sort((x,y)=>x.t-y.t);},
+ draw(t,P){const d=this.run(P),cur=this.at(P,t),pk=this.peak(P),vmax=d[d.length-1].v;clear(C.surface);
+  const x0=100,x1=640,y0=520,y1=90,xs=v=>x0+v/150*(x1-x0),ys=v=>y0-v/40000*(y0-y1),yr=v=>y0-v*(y0-y1);
+  if(P.thr===1){ctx.fillStyle=C.sky;ctx.fillRect(xs(35),y1,xs(65)-xs(35),y0-y1);txt('70% thrust',(xs(35)+xs(65))/2,y1+22,{s:16,w:700,a:'center',c:C.muted});}
+  [0,10000,20000,30000,40000].forEach(v=>{line(x0,ys(v),x1,ys(v),C.line,1);txt(String(v/1000),x0-12,ys(v)+7,{s:18,a:'right',c:C.muted,w:500});});
+  [0,50,100,150].forEach(v=>txt(String(v),xs(v),y0+28,{s:18,a:'center',c:C.muted,w:500}));
+  txt('time after lift-off (s)',(x0+x1)/2,y0+60,{s:18,a:'center',c:C.muted,w:500});txt('q (kPa)',x0-80,52,{s:18,c:C.muted,w:500});
+  const curve=(fn,col,w,dash,upto)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();d.forEach((p,i)=>{if(p.t>upto)return;const X=xs(p.t),Y=fn(p);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});ctx.stroke();ctx.setLineDash([]);};
+  curve(p=>yr(p.rho/1.225),C.gray,3,[3,6],150);curve(p=>yr(p.v/vmax),C.purple,3,[10,8],150);
+  curve(p=>ys(p.q),C.lav,4,null,150);curve(p=>ys(p.q),C.orange,6,null,t);
+  line(xs(pk.t),y1,xs(pk.t),y0,C.orange,2,[4,6]);txt('Max Q',xs(pk.t)+8,ys(pk.q)-14,{s:18,w:700,c:C.orange});
+  ctx.fillStyle=C.orange;ctx.beginPath();ctx.arc(xs(t),ys(cur.q),10,0,7);ctx.fill();
+  txt('— q',x0,30,{s:16,w:700,c:C.orange});txt('- - speed (relative)',x0+70,30,{s:16,w:700,c:C.purple});txt('··· air density (relative)',x0+270,30,{s:16,w:700,c:C.gray});
+  // altitude column, shaded by air density
+  const ax=760,aw=130,ab=520,at=90,km=40,hy=v=>ab-v/km*(ab-at);
+  for(let i=0;i<40;i++){ctx.fillStyle=C.purple;ctx.globalAlpha=0.55*Math.exp(-(i+0.5)*1000/8500);ctx.fillRect(ax,hy(i+1),aw,hy(i)-hy(i+1)+0.5);}ctx.globalAlpha=1;
+  ctx.strokeStyle=C.line;ctx.lineWidth=2;ctx.strokeRect(ax,at,aw,ab-at);[0,10,20,30,40].forEach(v=>txt(v+' km',ax-8,hy(v)+6,{s:16,a:'right',c:C.muted,w:500}));
+  const ry=hy(Math.min(km,cur.h/1000));ctx.fillStyle=C.orange;ctx.beginPath();ctx.moveTo(ax+aw/2,ry-18);ctx.lineTo(ax+aw/2+10,ry+8);ctx.lineTo(ax+aw/2-10,ry+8);ctx.closePath();ctx.fill();
+  txt(cur.h/1000>km?'above 40 km':nf(cur.h/1000,1)+' km',ax+aw/2,ab+30,{s:20,w:700,a:'center'});txt('Altitude',ax+aw/2,at-14,{s:18,w:700,a:'center',c:C.muted});
+  return[['Time','T+'+t.toFixed(0)+' s'],['Altitude',nf(cur.h/1000,2)+' km'],['Speed',n0(cur.v)+' m/s'],['Air density',cur.rho.toFixed(3)+' kg/m³'],['Dynamic pressure q',nf(cur.q/1000,1)+' kPa'],['Drag force',n0(cur.D/1000)+' kN'],['Thrust setting',Math.round(cur.k*100)+'%'],['Max Q',nf(pk.q/1000,1)+' kPa, T+'+pk.t.toFixed(0)+' s']];}},
+
+{id:'rocket-equation',tab:'Rocket equation',
+ note:'The curve flattens: going from a mass ratio of 10 to 20 adds far less speed than 1 to 10. The needed ratio is e^(Δv/vₑ), so a better exhaust velocity shrinks it a lot.',
+ params:[{k:'va',label:'Exhaust velocity A',min:2000,max:4500,step:50,v:3000,f:v=>n0(v)+' m/s'},{k:'vb',label:'Exhaust velocity B',min:2000,max:4500,step:50,v:4400,f:v=>n0(v)+' m/s'},{k:'dv',label:'Target Δv',min:4000,max:12000,step:100,v:9400,f:v=>n0(v)+' m/s'}],
+ dur:()=>24,rate:()=>3,tfmt:t=>'m₀/m₁ = '+(1+t).toFixed(1),
+ steps(P){const pts=[{t:0,label:'Mass ratio 1: no propellant, no Δv'},{t:1,label:'Mass ratio 2: half the rocket is propellant'},{t:4,label:'Mass ratio 5: 80% propellant'},{t:9,label:'Mass ratio 10: 90% propellant'}];
+  const ra=Math.exp(P.dv/P.va),rb=Math.exp(P.dv/P.vb);if(rb<=25)pts.push({t:rb-1,label:'B reaches the target at m₀/m₁ ≈ '+rb.toFixed(1)});if(ra<=25)pts.push({t:ra-1,label:'A reaches the target at m₀/m₁ ≈ '+ra.toFixed(1)});pts.push({t:24,label:'Mass ratio 25: 96% propellant'});return pts.sort((a,b)=>a.t-b.t);},
+ draw(t,P){const r=1+t;clear(C.surface);const x0=100,x1=640,y0=520,y1=70,xs=v=>x0+(v-1)/24*(x1-x0),ys=v=>y0-v/15000*(y0-y1);
+  [0,5000,10000,15000].forEach(v=>{line(x0,ys(v),x1,ys(v),C.line,1);txt(String(v/1000),x0-12,ys(v)+7,{s:18,a:'right',c:C.muted,w:500});});
+  [1,5,10,15,20,25].forEach(v=>txt(String(v),xs(v),y0+28,{s:18,a:'center',c:C.muted,w:500}));
+  txt('mass ratio  m₀ ÷ m₁',(x0+x1)/2,y0+60,{s:18,a:'center',c:C.muted,w:500});txt('Δv (km/s)',x0-80,40,{s:18,c:C.muted,w:500});
+  line(x0,ys(P.dv),x1,ys(P.dv),C.orange,3,[12,10]);txt('target '+nf(P.dv/1000,1)+' km/s',x0+10,ys(P.dv)-12,{s:18,w:700,c:C.orange});
+  [[P.va,C.purple,'A'],[P.vb,C['gold-ink'],'B']].forEach(([ve,col,nm])=>{ctx.strokeStyle=col;ctx.lineWidth=5;ctx.beginPath();for(let i=0;i<=240;i++){const rr=1+i/10;i?ctx.lineTo(xs(rr),ys(Math.min(15500,ve*Math.log(rr)))):ctx.moveTo(xs(rr),ys(0));}ctx.stroke();
+   const d=ve*Math.log(r);ctx.fillStyle=col;ctx.beginPath();ctx.arc(xs(r),ys(Math.min(15000,d)),10,0,7);ctx.fill();txt(nm+'  '+nf(d/1000,2),xs(r)+(r>18?-16:16),ys(Math.min(15000,d))+7,{s:20,w:700,c:col,a:r>18?'right':'left'});});
+  line(xs(r),y1,xs(r),y0,C.muted,2,[4,6]);
+  // propellant share column
+  const bx=760,bw=150,base=520,hh=420,pf=1-1/r;ctx.fillStyle=C.purple;ctx.fillRect(bx,base-hh,bw,hh);ctx.fillStyle=C.gold;ctx.fillRect(bx,base-hh*pf,bw,hh*pf);
+  txt('Propellant',bx+bw/2,base-hh*pf/2,{s:20,w:700,a:'center',b:'middle',c:'#2A0052'});if(pf<0.9)txt('Everything else',bx+bw/2,base-hh+(hh*(1-pf))/2,{s:18,w:700,a:'center',b:'middle',c:'#F7F4FA'});
+  txt(Math.round(pf*100)+'% propellant',bx+bw/2,base+32,{s:22,w:700,a:'center'});
+  return[['Mass ratio',r.toFixed(2)],['Propellant share',(pf*100).toFixed(1)+'%'],['Δv with A',n0(P.va*Math.log(r))+' m/s'],['Δv with B',n0(P.vb*Math.log(r))+' m/s'],['Ratio A needs',Math.exp(P.dv/P.va).toFixed(1)],['Ratio B needs',Math.exp(P.dv/P.vb).toFixed(1)]];}},
+
+{id:'dv-budget',tab:'Δv budget',
+ note:'Δv = vₑ ln(m₀/m₁), with vₑ = Isp × g₀. Every mission has a Δv price: about 9.4 km/s to reach low orbit once gravity and drag losses are counted, about 12.5 km/s for a lunar transfer. Ask students to find the lowest propellant share that reaches orbit for each engine, then ask what is left for tanks, engines and payload. One stage barely gets there, which is why rockets stage. Targets are approximate.',
+ params:[{k:'isp',label:'Engine Isp',min:200,max:460,step:5,v:300,f:v=>v+' s'},{k:'pf',label:'Propellant share of lift-off mass',min:50,max:96,step:1,v:90,f:v=>v+'%'}],
+ dur:()=>0,rate:()=>0,tfmt:()=>'',
+ steps:()=>[{set:{isp:300,pf:90},label:'Solid motor, 90% propellant: well short of orbit'},{set:{isp:350,pf:90},label:'Kerosene engine, 90% propellant: still short of orbit'},{set:{isp:350,pf:94},label:'Kerosene, 94% propellant: reaches orbit with 6% left for everything else'},{set:{isp:450,pf:88},label:'Hydrogen, 88% propellant: just short of orbit'},{set:{isp:450,pf:90},label:'Hydrogen, 90% propellant: orbit, with a little margin'}],
+ draw(t,P){const ve=P.isp*g0,p=P.pf/100,mr=1/(1-p),dv=ve*Math.log(mr),need=1-Math.exp(-9400/ve),left=Math.round((1-p)*100);clear(C.surface);
+  const x0=80,x1=620,by=170,bh=50,xs=v=>x0+Math.min(v,14000)/14000*(x1-x0);
+  txt('Δv this single stage can deliver',x0,60,{s:22,w:700,c:C.muted});
+  ctx.fillStyle=C.sky;ctx.fillRect(x0,by,x1-x0,bh);ctx.fillStyle=C.purple;ctx.fillRect(x0,by,xs(dv)-x0,bh);ctx.strokeStyle=C.line;ctx.lineWidth=2;ctx.strokeRect(x0,by,x1-x0,bh);
+  for(let v=0;v<=14000;v+=2000)txt(String(v/1000),xs(v),by+bh+28,{s:16,a:'center',c:C.muted,w:500});txt('km/s',x1+12,by+bh+28,{s:16,c:C.muted,w:500});
+  [[1400,'100 km hop',-1],[9400,'Low Earth orbit',1],[12500,'Lunar transfer',-1]].forEach(([v,n,sg])=>{line(xs(v),by-12,xs(v),by+bh+10,C.ink,3);txt(n+' '+nf(v/1000,1),xs(v),sg<0?by-22:by+bh+60,{s:18,w:700,a:'center'});});
+  txt('Δv = '+nf(dv/1000,2)+' km/s',x0,340,{s:40,w:700,c:C.purple});
+  const wrap=(s,x,y,mw,lh,o)=>{ctx.font=(o.w||600)+' '+o.s+'px '+FF;let ln='';s.split(' ').forEach(w=>{const tt=ln?ln+' '+w:w;ctx.font=(o.w||600)+' '+o.s+'px '+FF;if(ctx.measureText(tt).width>mw&&ln){txt(ln,x,y,o);y+=lh;ln=w;}else ln=tt;});if(ln){txt(ln,x,y,o);y+=lh;}return y;};
+  let vd;if(dv>=12500)vd='Enough for a lunar transfer on one stage, but tanks, engines and payload must fit in '+left+'% of the mass. Real tanks rarely allow that.';
+  else if(dv>=9400)vd='Reaches orbit, but only '+left+'% of lift-off mass is left for tanks, engines and payload. Very little payload survives.';
+  else if(dv>=1400)vd='Short of orbit by '+nf((9400-dv)/1000,1)+' km/s. Enough for a suborbital hop, not for staying up.';
+  else vd='Not even enough to reach 100 km straight up.';
+  let yy=wrap(vd,x0,390,540,30,{s:20,w:600,c:dv>=9400?C.ink:C.orange});
+  wrap('With Isp '+P.isp+' s, reaching orbit takes at least '+nf(need*100,1)+'% propellant, leaving '+nf(100-need*100,1)+'% for everything else.',x0,yy+16,540,28,{s:18,w:500,c:C.muted});
+  const bx=760,bw=150,base=520,hh=420;ctx.fillStyle=C.purple;ctx.fillRect(bx,base-hh,bw,hh);ctx.fillStyle=C.gold;ctx.fillRect(bx,base-hh*p,bw,hh*p);
+  txt('Propellant',bx+bw/2,base-hh*p/2,{s:20,w:700,a:'center',b:'middle',c:'#2A0052'});if(p<0.88)txt('Everything else',bx+bw/2,base-hh+(hh*(1-p))/2,{s:18,w:700,a:'center',b:'middle',c:'#F7F4FA'});
+  line(bx-14,base-hh*need,bx+bw+14,base-hh*need,C.orange,4,[10,6]);txt('Orbit needs '+Math.round(need*100)+'%',bx+bw/2,base-hh-16,{s:18,w:700,a:'center',c:C.orange});
+  txt(P.pf+'% propellant',bx+bw/2,base+32,{s:22,w:700,a:'center'});
+  return[['Engine Isp',P.isp+' s'],['Exhaust velocity vₑ',n0(ve)+' m/s'],['Propellant share',P.pf+'%'],['Mass ratio m₀/m₁',mr.toFixed(1)],['Δv',n0(dv)+' m/s'],['Margin vs low orbit',(dv>=9400?'+':'−')+n0(Math.abs(dv-9400))+' m/s'],['Share needed for orbit',nf(need*100,1)+'%'],['Left for everything else',left+'%']];}},
+
+{id:'staging',tab:'Staging',
+ note:'A single stage has to carry its empty tanks and engines all the way to orbit. A two-stage rocket drops stage 1’s empty structure partway up, so the remaining propellant pushes a lighter rocket. Both rockets here have the same 400 t of propellant, the same exhaust velocity and the same total structure; only the split differs. Ask students why the slope of the Δv curve jumps at separation. Then move the stage-1 share: put too little or too much in stage 1 and the gain shrinks. Illustrative: each stage’s structure is ε of its (structure + propellant) mass; the 9.4 km/s target includes gravity and drag losses.',
+ params:[{k:'n',label:'Rocket',type:'choice',options:['One stage','Two stages'],v:1},{k:'f',label:'Stage 1 share of propellant',min:40,max:95,step:1,v:75,f:v=>v+'%'},{k:'pay',label:'Payload',min:0,max:40,step:1,v:10,f:v=>v+' t'},{k:'eps',label:'Structure fraction ε',min:5,max:20,step:0.5,v:10,f:v=>v.toFixed(1)+'%'},{k:'ve',label:'Exhaust velocity',min:2500,max:4500,step:50,v:3400,f:v=>n0(v)+' m/s'}],
+ calc(P){const Pt=400,e=P.eps/100,k=e/(1-e),f=P.f/100,P1=Pt*f,P2=Pt-P1,I1=k*P1,I2=k*P2,I=k*Pt,m0=P.pay+I+Pt;
+  const one=u=>P.ve*Math.log(m0/(m0-u*Pt));
+  const m02=P.pay+I2+P2,d1=P.ve*Math.log(m0/(m0-P1));
+  const two=u=>u<=f?P.ve*Math.log(m0/(m0-u*Pt)):d1+P.ve*Math.log(m02/(m02-(u-f)*Pt));
+  const mass=(u,n)=>n===0?m0-u*Pt:(u<f?m0-u*Pt:m02-(u-f)*Pt);
+  return{Pt,f,P1,P2,I1,I2,I,m0,m02,one,two,mass,d1};},
+ dur:()=>1,rate:()=>0.12,tfmt:t=>Math.round(t*100)+'% burned',
+ steps(P){const c=this.calc(P),fin=(P.n?c.two(1):c.one(1)),ok=fin>=9400;
+  if(P.n===0)return[{t:0,label:'One stage at lift-off: full tank, '+n0(c.m0)+' t'},{t:0.5,label:'Half the propellant gone, but the whole empty tank still rides along'},{t:1,label:'Burnout: '+nf(fin/1000,2)+' km/s, '+(ok?'just enough for orbit':'short of orbit')}];
+  return[{t:0,label:'Two stages at lift-off: full tanks, '+n0(c.m0)+' t'},{t:c.f/2,label:'Stage 1 burning: it lifts the whole stack'},{t:c.f,label:'Stage 1 empty: drop its '+n0(c.I1)+' t of tanks and engines'},{t:(1+c.f)/2,label:'Stage 2 pushes a much lighter rocket'},{t:1,label:'Burnout: '+nf(fin/1000,2)+' km/s, '+(ok?'enough for orbit':'still short of orbit')}];},
+ draw(t,P){const c=this.calc(P),two=P.n===1,u=t,sep=two&&u>=c.f;clear();
+  // rocket: tank heights proportional to each stage's propellant
+  const cx=170,base=545,W2=70,hTot=330,h1=two?hTot*c.f:hTot,h2=two?hTot-h1:0,yTop=base-hTot;
+  const tank=(x,yb,h,fill,lab)=>{ctx.fillStyle=C.body;ctx.fillRect(x-W2/2,yb-h,W2,h);ctx.fillStyle=C.gold;ctx.fillRect(x-W2/2,yb-h*fill,W2,h*fill);ctx.strokeStyle=C.purple;ctx.lineWidth=5;ctx.strokeRect(x-W2/2,yb-h,W2,h);
+   ctx.fillStyle=C.gray;ctx.beginPath();ctx.moveTo(x-18,yb);ctx.lineTo(x+18,yb);ctx.lineTo(x+26,yb+22);ctx.lineTo(x-26,yb+22);ctx.closePath();ctx.fill();if(lab&&h>40)txt(lab,x,yb-h/2+7,{s:18,w:700,a:'center',c:C.ink});};
+  const f1=two?Math.max(0,1-u/c.f):1-u,f2=two?(u<c.f?1:Math.max(0,1-(u-c.f)/(1-c.f))):0;
+  // upper stack (stage 2 + payload), or the single stage
+  const upBase=two?base-h1:base;
+  if(two){const lift=sep?Math.min(40,(u-c.f)*400):0,yb=upBase-lift;
+   if(!sep||u<1)flame(cx,yb+22,0.9,sep&&u<1?110:0,t*30);
+   tank(cx,yb,h2,f2,'2');payload(cx,yb-h2);
+   // stage 1: attached, then falling away
+   const dt=sep?(u-c.f):0,dy=dt*dt*2600,rot=dt*1.4,al=sep?Math.max(0,1-dt*5):1;
+   if(al>0){ctx.save();ctx.globalAlpha=al;ctx.translate(cx+dt*160,base+dy);ctx.rotate(rot);ctx.translate(-cx,-base);if(!sep&&u>0&&u<c.f)flame(cx,base+22,0.9,120,t*30);tank(cx,base,h1,f1,'1');ctx.restore();}
+   if(sep&&u-c.f<0.12)txt('Separation!',cx,72,{s:24,w:700,a:'center',c:C.orange});}
+  else{if(u>0&&u<1)flame(cx,base+22,0.9,120,t*30);tank(cx,base,hTot,f1,'');payload(cx,base-hTot);}
+  function payload(x,yb){ctx.fillStyle=C.lav;ctx.fillRect(x-W2/2,yb-34,W2,34);ctx.beginPath();ctx.moveTo(x-W2/2,yb-34);ctx.quadraticCurveTo(x-W2/2,yb-80,x,yb-96);ctx.quadraticCurveTo(x+W2/2,yb-80,x+W2/2,yb-34);ctx.closePath();ctx.fill();}
+  txt(two?'Two stages':'One stage',cx,40,{s:24,w:700,a:'center',c:C.purple});
+  ctx.fillStyle=C.gold;ctx.fillRect(40,565,18,14);txt('propellant',64,578,{s:16,c:C.muted,w:500});ctx.strokeStyle=C.purple;ctx.lineWidth=3;ctx.strokeRect(160,565,18,14);txt('tanks & engines',184,578,{s:16,c:C.muted,w:500});
+  // Δv chart
+  const X0=400,X1=960,Y0=500,Y1=80,top=12000,xs=v=>X0+v*(X1-X0),ys=v=>Y0-v/top*(Y0-Y1);
+  ctx.fillStyle=C.surface;ctx.fillRect(X0-70,Y1-60,X1-X0+90,Y0-Y1+140);
+  for(let v=0;v<=top;v+=2000){line(X0,ys(v),X1,ys(v),C.line,1);txt(String(v/1000),X0-10,ys(v)+6,{s:16,a:'right',c:C.muted,w:500});}
+  [0,0.25,0.5,0.75,1].forEach(v=>txt(Math.round(v*100)+'%',xs(v),Y0+24,{s:16,a:'center',c:C.muted,w:500}));
+  txt('share of the 400 t of propellant burned',(X0+X1)/2,Y0+50,{s:16,a:'center',c:C.muted,w:500});txt('Δv so far (km/s)',X0-60,Y1-24,{s:18,w:700,c:C.muted});
+  line(X0,ys(9400),X1,ys(9400),C.orange,3,[12,8]);txt('orbit needs 9.4',X0+8,ys(9400)-10,{s:16,w:700,c:C.orange});
+  const curve=(fn,col,w,upto,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();for(let i=0;i<=200;i++){const x=Math.min(upto,i/200);i?ctx.lineTo(xs(x),ys(fn(x))):ctx.moveTo(xs(x),ys(fn(x)));if(i/200>=upto)break;}ctx.stroke();ctx.setLineDash([]);};
+  const act=two?c.two:c.one,oth=two?c.one:c.two;
+  curve(oth,C.gray,3,1,[6,6]);curve(act,C.lav,4,1);curve(act,C.purple,6,u);
+  txt('One stage '+nf(c.one(1)/1000,2),xs(1)-6,ys(c.one(1))+(c.one(1)<c.two(1)?24:-12),{s:16,w:700,a:'right',c:two?C.gray:C.purple});
+  txt('Two stages '+nf(c.two(1)/1000,2),xs(1)-6,ys(c.two(1))+(c.two(1)>=c.one(1)?-12:24),{s:16,w:700,a:'right',c:two?C.purple:C.gray});
+  if(two){line(xs(c.f),ys(0),xs(c.f),Y1,C.muted,2,[4,6]);txt('drop stage 1',xs(c.f)-6,Y1+16,{s:16,w:700,a:'right',c:C.muted});}
+  ctx.fillStyle=C.orange;ctx.beginPath();ctx.arc(xs(u),ys(act(u)),10,0,7);ctx.fill();
+  const fin=act(1);
+  return[['Rocket',two?'Two stages':'One stage'],['Propellant burned',n0(u*c.Pt)+' t'],['Mass now',n0(c.mass(u,P.n))+' t'],['Δv so far',n0(act(u))+' m/s'],['Δv at burnout',n0(fin)+' m/s'],['Other design',n0(oth(1))+' m/s'],['Orbit needs','9,400 m/s'],['Lift-off mass',n0(c.m0)+' t'],['Structure dropped',two?(sep?n0(c.I1)+' t':'not yet'):'none']];}},
+
+{id:'separation',tab:'Stage separation',
+ note:'Staging is one of the riskiest moments of a launch. In a few seconds the rocket must shut down stage 1 (MECO), wait for its leftover thrust to die away, release the stages, push them apart, settle the stage 2 propellant with small ullage thrusters, and light the stage 2 engine in near-vacuum. Each step has to work for the mission to succeed. Pick a failure, ask students to predict what will go wrong, then play it. Illustrative timing and distances.',
+ params:[{k:'fail',label:'Scenario',type:'select',options:['Nominal: everything works','Bolts do not release','Separation too early: recontact','Stage 2 engine does not ignite','No ullage: propellant not settled'],v:0}],
+ cache:{},
+ ev(P){const f=P.fail;return{ts:f===1?null:(f===2?0.25:1.0),push:f===2?0.3:1.2,ull:f===4?null:[2.5,4.5],ign:4.0,ignOK:f===0||f===2,stuck:f===1,noIgn:f===3,sputter:f===4};},
+ run(P){const k=P.fail;if(this.cache[k])return this.cache[k];const e=this.ev(P),dt=0.01,pts=[];let d=0,v=0,sep=false,hit=null,lost=null,burnOn=false;
+  for(let i=0;i<=2300;i++){const t=-3+i*dt;
+   if(e.ts!=null&&!sep&&t>=e.ts){sep=true;v=e.push;}
+   const tail=t>=0&&t<1.2?3*(1-t/1.2):0;
+   burnOn=e.ignOK&&t>=e.ign&&!hit;
+   if(sep&&!hit){v+=(-tail+(burnOn?9:0))*dt;d+=v*dt;if(d<=0&&t>e.ts+0.05){d=0;hit=t;lost=t;v=0;}}
+   if(e.stuck&&t>=4.3&&lost==null)lost=4.3;
+   if(e.sputter&&t>=4.6&&lost==null)lost=4.6;
+   if(e.noIgn&&t>=4.0&&lost==null)lost=4.0;
+   pts.push({t,d,v});}
+  return this.cache[k]={pts,hit,lost};},
+ at(P,t){const R=this.run(P);return R.pts[Math.max(0,Math.min(R.pts.length-1,Math.round(t*100)))]||R.pts[0];},
+ dur:()=>23,rate:()=>1,tfmt:t=>'T'+(t-3<0?'−':'+')+nf(Math.abs(t-3),1)+' s',
+ steps(P){const e=this.ev(P),R=this.run(P),s=[{t:0,label:'Stage 1 burning: the stack climbs together'},{t:3,label:'MECO: stage 1 engines shut down'}];
+  if(e.stuck)s.push({t:4,label:'Separation commanded, but the bolts do not release'});
+  else s.push({t:3+e.ts,label:e.ts<0.5?'Separation fires too early, while stage 1 still pushes':'Separation: bolts release and pushers shove the stages apart'});
+  if(R.hit!=null)s.push({t:3+R.hit,label:'Recontact: stage 1 catches up and hits stage 2'});
+  if(e.ull)s.push({t:3+e.ull[0],label:'Ullage thrusters fire to settle the propellant'});
+  if(e.stuck)s.push({t:7.3,label:'Stage 2 lights while still attached: the plume hits stage 1. Mission lost'});
+  else if(e.noIgn)s.push({t:7,label:'Stage 2 engine does not ignite: no orbit. Mission lost'});
+  else if(e.sputter)s.push({t:7,label:'Floating propellant: the engine swallows gas, sputters and shuts down. Mission lost'});
+  else if(R.hit==null){s.push({t:7,label:'Stage 2 ignition: the engine lights in near-vacuum'});s.push({t:14,label:'Stage 2 climbs away toward orbit'});}
+  else s.push({t:7,label:'Damaged stage 2 tumbles: mission lost'});
+  return s.sort((a,b)=>a.t-b.t);},
+ draw(t,P){const e=this.ev(P),R=this.run(P),T=t-3,q=this.at(P,t),lost=R.lost!=null&&T>=R.lost;clear();
+  // space background with stars streaming down
+  ctx.fillStyle=C.purple;ctx.globalAlpha=0.12;ctx.fillRect(0,0,560,H);ctx.globalAlpha=1;
+  for(let i=0;i<60;i++){const x=hash(i)*560,y=(hash(i+99)*H+t*90*(0.5+hash(i+7)))%H;ctx.fillStyle=C.muted;ctx.globalAlpha=0.5;ctx.fillRect(x,y,2,2);}ctx.globalAlpha=1;
+  const cx=280,j0=300,gpx=q.d<20?q.d*6:120+(q.d-20)*1.5,tumble=R.hit!=null&&T>R.hit?(T-R.hit)*0.9:0;
+  // stage 1 (below), falls away
+  const y1=j0+28+gpx;ctx.save();if(lost&&e.stuck)ctx.globalAlpha=0.5;
+  if(T<1.2){const L=T<0?150:150*Math.max(0,1-T/1.2);flame(cx,y1+300,0.9,L,t);}
+  ctx.fillStyle=C.gray;ctx.fillRect(cx-30,y1,60,30);ctx.fillStyle=C.body;ctx.fillRect(cx-30,y1+30,60,270);ctx.strokeStyle=C.purple;ctx.lineWidth=4;ctx.strokeRect(cx-30,y1+30,60,270);
+  txt('1',cx,y1+180,{s:26,w:700,a:'center',c:C.purple});ctx.restore();
+  // stage 2 (fixed in view), maybe tumbling
+  ctx.save();ctx.translate(cx,j0);ctx.rotate(tumble);
+  const ig=e.ignOK&&T>=e.ign&&R.hit==null,sput=e.sputter&&T>=e.ign&&T<4.6,stuckFire=e.stuck&&T>=4&&T<4.3;
+  if(ig)flame(0,30,1.1,170,t);if(sput&&Math.sin(t*60)>0)flame(0,30,0.8,60,t);if(stuckFire)flame(0,30,0.7,30,t);
+  ctx.fillStyle=C.gray;ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(14,0);ctx.lineTo(24,30);ctx.lineTo(-24,30);ctx.closePath();ctx.fill();
+  ctx.fillStyle=C.body;ctx.fillRect(-30,-170,60,170);ctx.strokeStyle=C.purple;ctx.lineWidth=4;ctx.strokeRect(-30,-170,60,170);
+  ctx.fillStyle=C.lav;ctx.beginPath();ctx.moveTo(-30,-170);ctx.quadraticCurveTo(-30,-220,0,-240);ctx.quadraticCurveTo(30,-220,30,-170);ctx.closePath();ctx.fill();
+  // tank cutaway: settled or floating propellant
+  const settled=T<0||(e.ull&&T>=e.ull[0]+0.8)||(ig&&T>e.ign+0.3);
+  ctx.fillStyle=C.sky;ctx.fillRect(-20,-150,40,120);ctx.fillStyle=C.gold;
+  if(settled)ctx.fillRect(-20,-70,40,40);else{const w=Math.sin(t*3);ctx.beginPath();ctx.ellipse(w*4,-100+Math.cos(t*2.3)*14,16+w*3,13-w*2,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(-10,-130+w*6,5,0,7);ctx.fill();}
+  ctx.strokeStyle=C.ink;ctx.lineWidth=2;ctx.strokeRect(-20,-150,40,120);
+  if(e.ull&&T>=e.ull[0]&&T<e.ull[1]){[-1,1].forEach(sg=>{ctx.fillStyle=C.orange;ctx.beginPath();ctx.moveTo(sg*30,-12);ctx.lineTo(sg*36,-12);ctx.lineTo(sg*40+sg*4,14+Math.sin(t*50)*3);ctx.closePath();ctx.fill();});}
+  txt('2',0,-8,{s:20,w:700,a:'center',c:C.purple});ctx.restore();
+  // events at the joint
+  if(e.ts!=null&&T>=e.ts&&T<e.ts+0.4){ctx.fillStyle=C.gold;for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(cx+(hash(i)-0.5)*90,j0+30+gpx/2+(hash(i+5)-0.5)*10,3,0,7);ctx.fill();}}
+  if(R.hit!=null&&T>=R.hit&&T<R.hit+1.2)burst(cx,j0+40,t);
+  if(e.stuck&&T>=4.3&&T<5.8)burst(cx,j0+40,t);
+  
+  // checklist
+  const X=600;ctx.fillStyle=C.surface;ctx.fillRect(X-20,20,400,560);txt('Separation sequence',X,58,{s:20,w:700,c:C.muted});
+  const rows=[['Main engine cutoff (MECO)',T>=0?1:0],
+   ['Stages release',e.stuck?(T>=1?-1:0):(T>=e.ts?1:0)],
+   ['Stages move apart cleanly',R.hit!=null?(T>=R.hit?-1:0):(e.stuck?0:(T>=2?1:0))],
+   ['Propellant settled (ullage)',e.sputter?(T>=e.ign?-1:0):(e.ull&&T>=e.ull[0]+0.8?1:0)],
+   ['Stage 2 engine ignites',e.noIgn?(T>=e.ign?-1:0):(e.stuck?(T>=4.3?-1:0):(e.sputter?(T>=4.6?-1:0):(R.hit!=null?0:(T>=e.ign?1:0))))],
+   ['Stage 2 climbs away',ig&&T>=6?1:0]];
+  let dead=false;rows.forEach(([lab,s],i)=>{const y=110+i*52;if(dead)s=0;const col=s>0?C.purple:s<0?C.orange:C.gray;
+   ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(X+14,y-7,13,0,7);ctx.stroke();
+   if(s>0){ctx.beginPath();ctx.moveTo(X+7,y-7);ctx.lineTo(X+12,y-1);ctx.lineTo(X+22,y-14);ctx.stroke();}
+   if(s<0){ctx.beginPath();ctx.moveTo(X+8,y-13);ctx.lineTo(X+20,y-1);ctx.moveTo(X+20,y-13);ctx.lineTo(X+8,y-1);ctx.stroke();dead=true;}
+   txt(lab,X+38,y,{s:18,w:s?700:500,c:s?C.ink:C.muted});});
+  if(lost)txt('Mission lost',X,420,{s:28,w:700,c:C.orange});else if(T>=6)txt('On its way to orbit',X,420,{s:26,w:700,c:C.purple});
+  // gap chart
+  const gx0=X+10,gx1=X+350,gy0=545,gy1=470,gxs=v=>gx0+(v+3)/23*(gx1-gx0),gys=v=>gy0-Math.min(30,v)/30*(gy0-gy1);
+  txt('Gap between stages (m)',X,gy1-14,{s:16,w:700,c:C.muted});line(gx0,gy0,gx1,gy0,C.line,2);line(gx0,gy1,gx0,gy0,C.line,2);
+  [0,10,20].forEach(v=>txt('T+'+v,gxs(v),gy0+20,{s:14,a:'center',c:C.muted,w:500}));txt('30',gx0-6,gy1+5,{s:14,a:'right',c:C.muted,w:500});txt('0',gx0-6,gy0+5,{s:14,a:'right',c:C.muted,w:500});
+  ctx.strokeStyle=C.lav;ctx.lineWidth=3;ctx.beginPath();R.pts.forEach((p,i)=>{if(i%5)return;i?ctx.lineTo(gxs(p.t),gys(p.d)):ctx.moveTo(gxs(p.t),gys(p.d));});ctx.stroke();
+  ctx.strokeStyle=C.purple;ctx.lineWidth=4;ctx.beginPath();R.pts.forEach((p,i)=>{if(i%5||p.t>T)return;i?ctx.lineTo(gxs(p.t),gys(p.d)):ctx.moveTo(gxs(p.t),gys(p.d));});ctx.stroke();
+  ctx.fillStyle=C.orange;ctx.beginPath();ctx.arc(gxs(Math.max(-3,Math.min(20,T))),gys(q.d),7,0,7);ctx.fill();
+  const eng=e.noIgn&&T>=e.ign?'Did not ignite':sput?'Sputtering':(e.sputter&&T>=4.6)?'Shut down':stuckFire?'Burning (still attached)':ig?'Burning':'Off';
+  return[['Time',this.tfmt(t)],['Gap between stages',nf(q.d,1)+' m'],['Moving apart at',nf(q.v,2)+' m/s'],['Stage 1 thrust',T<0?'100%':Math.round(Math.max(0,1-T/1.2)*100)+'%'],['Stage 2 propellant',settled?'Settled':'Floating'],['Stage 2 engine',eng],['Mission',lost?'Lost':(T>=6?'On track':'In progress')]];}},
+
+
+{id:'nozzle',tab:'Nozzle',loop:true,
+ note:'Gas pressure pushes forward on the injector plate and the flaring bell. At sea level, outside air pushes back, and a very large bell over-expands until the flow separates. In vacuum, a bigger bell keeps adding thrust. Illustrative engine: chamber 7 MPa, γ = 1.2, c* = 1,800 m/s.',
+ params:[{k:'amb',label:'Outside',type:'choice',options:['Sea level','Vacuum'],v:0},{k:'eps',label:'Area ratio Aₑ/Aₜ',min:4,max:200,step:1,v:16,f:v=>v+' : 1'}],
+ dur:()=>1.2,rate:()=>1,tfmt:()=>'gas flow',
+ steps:()=>[{set:{amb:0,eps:16},label:'Sea-level engine at sea level: exit pressure close to air pressure'},{set:{amb:0,eps:150},label:'Big vacuum bell at sea level: over-expanded, the flow separates'},{set:{amb:1,eps:16},label:'Sea-level engine in vacuum: unused pressure leaves the nozzle'},{set:{amb:1,eps:150},label:'Big bell in vacuum: the best thrust and Isp'}],
+ draw(t,P){clear();const pa=P.amb===0?PA_SEA:0,e=P.eps,cx=300,rt=20,rc=70,yc0=56,yc1=150,yt=210,Re=rt*Math.sqrt(e),L=(Re-rt)*1.15+20,ye=yt+L;
+  const pe=pRat(machSup(e)),sep=pa>0&&pe<0.35*pa,es=sep?sepRatio(pa):e,Rs=rt*Math.sqrt(es);
+  const r=y=>y<yc1?rc:(y<yt?rc-(rc-rt)*(y-yc1)/(yt-yc1):rt+(Re-rt)*Math.sqrt(Math.min(1,(y-yt)/L)));
+  const ySep=sep?yt+L*Math.pow((Rs-rt)/(Re-rt),2):ye;
+  const pAt=y=>{if(y<yc1)return 1;const ar=Math.pow(r(y)/rt,2);return y<yt?pRat(machSub(ar)):pRat(machSup(ar));};
+  // gas
+  ctx.fillStyle=C.gas;ctx.beginPath();ctx.moveTo(cx-rc,yc0);for(let y=yc0;y<=ySep;y+=3)ctx.lineTo(cx+r(y),y);if(sep){ctx.lineTo(cx+Rs*0.9,ye);ctx.lineTo(cx-Rs*0.9,ye);}for(let y=ySep;y>=yc0;y-=3)ctx.lineTo(cx-r(y),y);ctx.closePath();ctx.fill();
+  // particles
+  ctx.fillStyle=C.orange;for(let i=0;i<150;i++){const f=hash(i)*2-1,s=(t/1.2+hash(i+500))%1,y=yc0+8+(H+40-yc0)*Math.pow(s,1.45);let w;
+   if(y<=ye){w=(sep&&y>ySep)?Rs*0.85:r(y)*0.85;}else{w=pa===0?Re*0.85+(y-ye)*0.9:(sep?Rs*0.85-(y-ye)*0.05:(pe>pa?Re*0.85+(y-ye)*0.25:Re*0.85-(y-ye)*0.08));}
+   ctx.globalAlpha=0.55;ctx.beginPath();ctx.arc(cx+f*Math.max(4,w),y,3.5,0,7);ctx.fill();}ctx.globalAlpha=1;
+  // walls
+  ctx.strokeStyle=C.ink;ctx.lineWidth=9;[1,-1].forEach(sg=>{ctx.beginPath();ctx.moveTo(cx+sg*(rc+4),yc0);for(let y=yc0;y<=ye;y+=3)ctx.lineTo(cx+sg*(r(y)+4),y);ctx.stroke();});
+  ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(cx-rc-8,yc0-6);ctx.lineTo(cx+rc+8,yc0-6);ctx.stroke();
+  // pressure arrows
+  const nrm=y=>{const d=(r(y+1)-r(y-1))/2,l=Math.hypot(1,d);return[1/l,-d/l];};
+  const pair=(y,p,col)=>{const R=r(y),n=nrm(y),Ln=Math.min(10+60*p,R*0.55);arrow(cx+R-n[0]*Ln,y-n[1]*Ln,cx+R-n[0]*3,y-n[1]*3,col,5);arrow(cx-R+n[0]*Ln,y-n[1]*Ln,cx-R+n[0]*3,y-n[1]*3,col,5);};
+  [-40,0,40].forEach(dx=>arrow(cx+dx,yc0+70,cx+dx,yc0+4,C.purple,5));
+  [110,135].forEach(y=>pair(y,1,C.lav));[172,192].forEach(y=>pair(y,pAt(y),C.orange));
+  for(let q=0.08;q<=0.95;q+=0.145){const y=yt+q*L;if(sep&&y>ySep)continue;pair(y,Math.max(pAt(y),0.04),C.purple);}
+  if(pa>0){for(let q=0.12;q<=0.95;q+=0.2){const y=yt+q*L,R=r(y),n=nrm(y),Ln=30;ctx.globalAlpha=0.9;arrow(cx+R+8+n[0]*Ln,y+n[1]*Ln,cx+R+8,y,C.gray,4);arrow(cx-R-8-n[0]*Ln,y+n[1]*Ln,cx-R-8,y,C.gray,4);
+   if(sep&&y>ySep){arrow(cx+R-6-n[0]*Ln,y-n[1]*Ln,cx+R-6,y,C.gray,4);}ctx.globalAlpha=1;}}
+  txt(P.amb===0?'Sea level':'Vacuum',30,40,{s:28,w:700,c:C.purple});
+  if(sep)txt('Flow separates here',cx+Rs+16,ySep,{s:20,w:700,c:C.orange});
+  // CF chart
+  const X0=650,X1=960,Y0=420,Y1=90,lx=v=>X0+(Math.log(v)-Math.log(2))/(Math.log(300)-Math.log(2))*(X1-X0),ly=v=>Y0-(v-1)/(2.2-1)*(Y0-Y1);
+  ctx.fillStyle=C.surface;ctx.fillRect(X0-60,Y1-50,X1-X0+80,Y0-Y1+130);
+  [1.2,1.6,2.0].forEach(v=>{line(X0,ly(v),X1,ly(v),C.line,1);txt(v.toFixed(1),X0-10,ly(v)+6,{s:16,a:'right',c:C.muted,w:500});});
+  [2,10,50,300].forEach(v=>txt(String(v),lx(v),Y0+24,{s:16,a:'center',c:C.muted,w:500}));
+  txt('Thrust coefficient C_F',X0-50,Y1-22,{s:18,w:700,c:C.muted});txt('area ratio (log scale)',(X0+X1)/2,Y0+50,{s:16,a:'center',c:C.muted,w:500});
+  [[0,C.purple,'Vacuum'],[PA_SEA,C['gold-ink'],'Sea level']].forEach(([p,col,nm])=>{ctx.strokeStyle=col;ctx.lineWidth=4;ctx.beginPath();for(let i=0;i<=80;i++){const ev=2*Math.pow(150,i/80);const y=ly(Math.max(1,Math.min(2.2,cf(ev,p))));i?ctx.lineTo(lx(ev),y):ctx.moveTo(lx(ev),y);}ctx.stroke();
+   const yl=ly(Math.max(1,Math.min(2.2,cf(250,p))));txt(nm,X1,yl+(p?22:-10),{s:16,w:700,c:col,a:'right'});});
+  const cfNow=cf(e,pa);ctx.fillStyle=C.orange;ctx.beginPath();ctx.arc(lx(e),ly(Math.max(1,Math.min(2.2,cfNow))),9,0,7);ctx.fill();
+  return[['Outside',P.amb===0?'Sea level, 101 kPa':'Vacuum, 0 kPa'],['Area ratio',e+' : 1'],['Exit pressure pₑ',nf(pe*PC*1000,1)+' kPa'],['Flow',sep?'Separates inside bell':'Attached'],['C_F',cfNow.toFixed(2)],['Isp (approx.)',n0(cfNow*CSTAR/g0)+' s']];}},
+
+{id:'mass-budget',tab:'Mass budget',
+ note:'Only the propellant (active mass) is thrown out to make Δv. Inert mass rides all the way, so even with zero payload Δv cannot exceed vₑ ln(1/ε).',
+ params:[{k:'pay',label:'Payload',min:0,max:300,step:5,v:120,f:v=>v+' t'},{k:'inert',label:'Inert mass',min:5,max:150,step:5,v:30,f:v=>v+' t'},{k:'prop',label:'Propellant',min:50,max:800,step:10,v:350,f:v=>v+' t'},{k:'ve',label:'Exhaust velocity',min:2000,max:4500,step:50,v:3000,f:v=>n0(v)+' m/s'}],
+ dur:()=>1,rate:()=>0.2,tfmt:t=>Math.round(t*100)+'% burned',
+ steps:()=>[0,0.25,0.5,0.75,1].map(f=>({t:f,label:f===0?'Full: lift-off mass m₀':f===1?'Burnout: only inert mass and payload left (m₁)':Math.round(f*100)+'% of the propellant burned'})),
+ draw(t,P){clear(C.surface);const m0=P.pay+P.inert+P.prop,m=m0-P.prop*t,m1=P.pay+P.inert,dv=P.ve*Math.log(m0/m),dv1=P.ve*Math.log(m0/m1),eps=P.inert/(P.inert+P.prop),dvc=P.ve*Math.log(1/eps);
+  const bx=90,bw=170,base=540,sc=440/m0;let y=base;const seg=(mass,col,label,lc)=>{const hh=mass*sc;ctx.fillStyle=col;ctx.fillRect(bx,y-hh,bw,hh);if(label)txt(label,bx+bw+14,y-hh/2+7,{s:20,w:700,c:lc});y-=hh;};
+  seg(P.prop*(1-t),C.gold,'Propellant '+n0(P.prop*(1-t))+' t',C['gold-ink']);seg(P.inert,C.purple,'Inert '+P.inert+' t',C.purple);seg(P.pay,C.lav,'Payload '+P.pay+' t',C.ink);
+  ctx.fillStyle=C.lav;ctx.beginPath();ctx.moveTo(bx,y);ctx.lineTo(bx+bw/2,y-40);ctx.lineTo(bx+bw,y);ctx.closePath();ctx.fill();
+  const X0=560,X1=960,Y0=500,Y1=90,top=Math.ceil(Math.max(dv1,Math.min(dvc,dv1*1.6))/1000)*1000,xs=v=>X0+v*(X1-X0),ys=v=>Y0-v/top*(Y0-Y1);
+  for(let v=0;v<=top;v+=top>8000?2000:1000){line(X0,ys(v),X1,ys(v),C.line,1);txt(String(v/1000),X0-10,ys(v)+6,{s:16,a:'right',c:C.muted,w:500});}
+  [0,0.5,1].forEach(f=>txt(Math.round(f*100)+'%',xs(f),Y0+24,{s:16,a:'center',c:C.muted,w:500}));
+  txt('Δv so far (km/s)',X0-40,Y1-24,{s:18,w:700,c:C.muted});txt('share of propellant burned',(X0+X1)/2,Y0+50,{s:16,a:'center',c:C.muted,w:500});
+  if(dvc<=top){line(X0,ys(dvc),X1,ys(dvc),C.orange,3,[10,8]);txt('ceiling with zero payload '+nf(dvc/1000,1),X0+6,ys(dvc)-10,{s:16,w:700,c:C.orange});}
+  ctx.strokeStyle=C.purple;ctx.lineWidth=5;ctx.beginPath();for(let i=0;i<=100;i++){const f=i/100,d=P.ve*Math.log(m0/(m0-P.prop*f));i?ctx.lineTo(xs(f),ys(d)):ctx.moveTo(xs(f),ys(d));}ctx.stroke();
+  ctx.fillStyle=C.orange;ctx.beginPath();ctx.arc(xs(t),ys(dv),10,0,7);ctx.fill();
+  return[['Mass now',n0(m)+' t'],['m₀ ÷ m',(m0/m).toFixed(2)],['Δv so far',n0(dv)+' m/s'],['Δv at burnout',n0(dv1)+' m/s'],['Inert fraction ε',eps.toFixed(3)],['Ceiling, zero payload',n0(dvc)+' m/s']];}},
+
+{id:'tank',tab:'Tank & MEOP',
+ note:'Wall thickness and tank mass both scale with MEOP × safety factor ÷ strength. A pressure-fed tank that must push against a high-pressure chamber is many times heavier: more inert mass. Thin-wall cylinder, no end domes, liquid oxygen at 1,140 kg/m³, aluminum wall 2,800 kg/m³.',
+ params:[{k:'meop',label:'MEOP',min:0.1,max:8,step:0.05,v:0.35,f:v=>v.toFixed(2)+' MPa'},{k:'r',label:'Tank radius',min:0.5,max:3,step:0.1,v:1.8,f:v=>v.toFixed(1)+' m'},{k:'mp',label:'Liquid oxygen',min:10,max:300,step:5,v:100,f:v=>v+' t'},{k:'sf',label:'Safety factor',min:1.25,max:2.5,step:0.05,v:1.5,f:v=>v.toFixed(2)},{k:'sig',label:'Wall strength σ',min:150,max:600,step:10,v:300,f:v=>v+' MPa'}],
+ dur:()=>0,rate:()=>0,tfmt:()=>'',
+ steps:()=>[{set:{meop:0.35,sf:1.5,sig:300},label:'Pump-fed tank: MEOP 0.35 MPa'},{set:{meop:4,sf:1.5,sig:300},label:'Pressure-fed tank: MEOP 4 MPa, over 11 times heavier'},{set:{meop:4,sf:2,sig:300},label:'Pressure-fed with a safety factor of 2.0'},{set:{meop:4,sf:1.5,sig:450},label:'Pressure-fed with a stronger alloy, σ = 450 MPa'}],
+ draw(t,P){clear(C.surface);const V=P.mp*1000/1140,L=V/(Math.PI*P.r*P.r),th=P.sf*P.meop*P.r/P.sig,mw=2*P.sf*P.meop*V*2800/P.sig,fr=mw/(P.mp*1000);
+  // side view
+  const bxW=480,bxH=220,s=Math.min(bxW/L,bxH/(2*P.r)),tw=L*s,thh=2*P.r*s,x0=60,y0=80+(bxH-thh)/2;
+  txt('Side view, to scale',x0,50,{s:18,w:700,c:C.muted});ctx.fillStyle=C.gas;ctx.fillRect(x0,y0,tw,thh);ctx.strokeStyle=C.purple;ctx.lineWidth=4;ctx.strokeRect(x0,y0,tw,thh);
+  txt(nf(L,1)+' m long',x0+tw/2,y0+thh+28,{s:18,a:'center',c:C.muted,w:500});
+  // cross-section ring, wall exaggerated
+  const cx=790,cy=230,Ro=150,wt=Math.min(120,Math.max(2,th*1000*3));txt('Cross-section, wall ×3 px per mm',cx,50,{s:18,w:700,c:C.muted,a:'center'});
+  ctx.fillStyle=C.purple;ctx.beginPath();ctx.arc(cx,cy,Ro,0,7);ctx.fill();ctx.fillStyle=C.gas;ctx.beginPath();ctx.arc(cx,cy,Ro-wt,0,7);ctx.fill();
+  const al=Math.min(60,18+14*Math.log(1+P.meop*4));for(let i=0;i<8;i++){const a=i*Math.PI/4,ri=Ro-wt-4;arrow(cx+Math.cos(a)*(ri-al),cy+Math.sin(a)*(ri-al),cx+Math.cos(a)*ri,cy+Math.sin(a)*ri,C.orange,5);}
+  txt(nf(th*1000,1)+' mm',cx,cy+8,{s:26,w:700,a:'center'});
+  // mass bars
+  const by=440,bw=820,bx=90;txt('Propellant',bx,by-10,{s:18,w:700,c:C['gold-ink']});ctx.fillStyle=C.gold;ctx.fillRect(bx,by,bw,30);
+  txt('Tank wall',bx,by+70,{s:18,w:700,c:C.purple});ctx.fillStyle=C.purple;ctx.fillRect(bx,by+80,Math.max(3,Math.min(bw,bw*fr)),30);
+  txt(n0(P.mp*1000)+' kg',bx+bw,by-10,{s:18,w:700,a:'right'});txt(n0(mw)+' kg  ('+nf(fr*100,1)+'% of propellant)',bx+bw,by+70,{s:18,w:700,a:'right'});
+  return[['Volume',nf(V,1)+' m³'],['Length',nf(L,2)+' m'],['Wall thickness',nf(th*1000,2)+' mm'],['Wall mass',n0(mw)+' kg'],['Wall ÷ propellant',nf(fr*100,2)+'%']];}},
+
+{id:'landing',tab:'Booster landing',
+ note:'A nearly empty booster is so light that even one engine at its lowest throttle pushes harder than its weight (T/W above 1), so it cannot hover. The burn must bring speed and height to zero at the same moment: light the engine exactly when the fall meets the stopping curve h = v²/2a, where a = g(T/W − 1). Early and it stops in mid-air; late and it hits hard. Higher T/W lights later and wastes less propellant holding itself up against gravity. Falcon 9 boosters land on legs; Super Heavy is caught by arms on the launch tower. Forces: before ignition, drag D balances weight W, so the fall is steady. During the burn T is bigger than W, so the net force points up while the booster moves down: it slows. Drag is ignored during the burn to keep the maths simple.',
+ params:[{k:'site',label:'Landing site',type:'choice',options:['Drone ship','Tower catch'],v:0},{k:'when',label:'Ignition timing',type:'choice',options:['Early','On time','Late'],v:1},{k:'tw',label:'Landing-burn T/W',min:1.2,max:4,step:0.05,v:2,f:v=>v.toFixed(2)},{k:'v0',label:'Falling speed at start',min:100,max:350,step:5,v:250,f:v=>v+' m/s'}],
+ calc(P){const a=g0*(P.tw-1),hI=P.v0*P.v0/(2*a),h0=1.5*hI,hig=hI*[1.3,1,0.7][P.when],t1=(h0-hig)/P.v0;let tb=P.v0/a,hs=0,tf=0,vImp=0,kind='land';
+  if(P.when===0){kind='stop';hs=hig-hI;tf=Math.sqrt(2*hs/g0);vImp=g0*tf;}
+  else if(P.when===2){kind='late';tb=(P.v0-Math.sqrt(P.v0*P.v0-2*a*hig))/a;vImp=P.v0-a*tb;}
+  return{a,hI,h0,hig,t1,tb,hs,tf,vImp,kind,tEnd:t1+tb+tf};},
+ state(P,t){const c=this.calc(P);if(t<c.t1)return{h:c.h0-P.v0*t,v:P.v0,eng:0};const u=t-c.t1;
+  if(u<c.tb)return{h:Math.max(0,c.hig-P.v0*u+0.5*c.a*u*u),v:P.v0-c.a*u,eng:1};
+  const w=u-c.tb;if(c.kind==='stop'&&w<c.tf)return{h:Math.max(0,c.hs-0.5*g0*w*w),v:g0*w,eng:0};
+  return{h:0,v:0,eng:0,done:1};},
+ dur(P){return this.calc(P).tEnd+2;},rate(P){return Math.max(1,this.calc(P).tEnd/30);},tfmt:t=>t.toFixed(1)+' s',
+ steps(P){const c=this.calc(P),site=P.site===1,s=[{t:0,label:'Engine off, falling at '+P.v0+' m/s: drag balances weight'},
+  {t:c.t1,label:'Ignition at '+n0(c.hig)+' m'+(P.when===1?': right on the stopping curve':P.when===0?': too high':': too low')},
+  {t:c.t1+c.tb/2,label:'Burning: slowing by '+nf(c.a,1)+' m/s every second'}];
+  if(c.kind==='land')s.push({t:c.tEnd,label:site?'Caught by the tower arms at 0 m/s':'Touchdown on the deck at 0 m/s'});
+  else if(c.kind==='stop'){s.push({t:c.t1+c.tb,label:'Stopped '+n0(c.hs)+' m up. T/W is above 1, so it can’t hover'});s.push({t:c.tEnd,label:'Engine off, it falls again: hits at '+n0(c.vImp)+' m/s'});}
+  else s.push({t:c.tEnd,label:'Reaches the '+(site?'tower':'deck')+' still falling at '+n0(c.vImp)+' m/s: lit too late'});
+  return s;},
+ draw(t,P){const c=this.calc(P),s=this.state(P,t),tw=P.site===1,deck=505,catchY=tw?deck-70:deck,top=235,yOf=h=>catchY-h/c.h0*(catchY-top),cx=280,bs=0.45,by=yOf(s.h);
+  clear();
+  if(tw){ctx.fillStyle=C.ground;ctx.fillRect(0,deck,560,H-deck);}
+  else{ctx.fillStyle=C.lav;ctx.globalAlpha=0.45;ctx.fillRect(0,deck+16,560,H-deck-16);ctx.globalAlpha=1;ctx.fillStyle=C.gray;ctx.fillRect(cx-130,deck,260,24);ctx.fillStyle=C.gold;ctx.fillRect(cx-30,deck-4,60,4);txt('Drone ship',cx+85,deck+50,{s:18,w:700,a:'center',c:C.ink});}
+  const step=nice(c.h0/4);line(70,catchY,70,top,C.muted,2);for(let h=0;h<=c.h0+1e-6;h+=step){const y=yOf(h);line(64,y,76,y,C.muted,2);txt(h>=1000?nf(h/1000,1)+' km':n0(h)+' m',58,y+6,{s:16,a:'right',c:C.muted,w:500});}
+  const tx=cx+62,yArm=catchY-bs*236,caught=tw&&c.kind==='land'&&t>=c.tEnd-0.3;
+  if(tw){const ty=deck-300;line(tx,deck,tx,ty,C.gray,5);line(tx+34,deck,tx+34,ty,C.gray,5);for(let y=deck;y>ty+30;y-=30){line(tx,y,tx+34,y-30,C.gray,2);line(tx,y-30,tx+34,y-30,C.gray,2);}txt('Launch tower',tx+17,deck+36,{s:18,w:700,a:'center',c:C.ink});}
+  const legs=tw?-1:Math.max(0,Math.min(1,(0.3*c.h0-s.h)/(0.12*c.h0)));
+  if(s.eng)flame(cx,by+14*bs,0.7,150,t);
+  booster(cx,by,bs,legs);
+  if(tw){const ang=caught?0:-1,L=caught?70:80;ctx.strokeStyle=C['gold-ink'];ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(tx,yArm);ctx.lineTo(tx-L*Math.cos(ang),yArm+L*Math.sin(ang));ctx.stroke();ctx.lineCap='butt';}
+  if(s.done){if(c.kind==='land')txt(tw?'Caught!':'Landed!',cx,70,{s:30,w:700,a:'center',c:C.purple});else{burst(cx,catchY,t);txt('Crash at '+n0(c.vImp)+' m/s',cx,70,{s:30,w:700,a:'center',c:C.orange});}}
+  // forces on the booster + force balance
+  const ph=s.done?(c.kind==='land'?'rest':'crash'):s.eng?'burn':t<c.t1?'coast':'fall',F={T:ph==='burn'?P.tw:0,D:ph==='coast'?1:0,N:ph==='rest'?1:0,W:ph==='crash'?0:1},net=F.T+F.D+F.N-F.W;
+  if(ph!=='crash'){const k=Math.min(70,190/P.tw),lx=cx-30,rx=cx+30;
+   if(F.T){arrow(lx,by+4,lx,by+4-F.T*k,C.purple,10);txt('T',lx-12,by-F.T*k/2+8,{s:26,w:700,c:C.purple,a:'right'});}
+   if(F.D){arrow(lx,by-140,lx,by-140-k,C.gray,10);txt('D',lx-12,by-140-k/2+8,{s:26,w:700,c:C.gray,a:'right'});}
+   if(F.N){const y0=tw?yArm:by+4;arrow(lx,y0+k,lx,y0,C['gold-ink'],10);txt(tw?'Arms':'N',lx-12,y0+k/2+8,{s:26,w:700,c:C['gold-ink'],a:'right'});}
+   arrow(rx,by-70,rx,by-70+k,C.ink,10);txt('W',rx,by-70+k+26,{s:24,w:700,a:'center',c:C.ink});
+   const ux=400,dx=490,cw=50,base=330,kk=Math.min(60,230/P.tw);let y=base;
+   [[F.T,C.purple,'T'],[F.D,C.gray,'D'],[F.N,C['gold-ink'],tw?'Arms':'N']].forEach(([f,col,nm])=>{if(f>0){ctx.fillStyle=col;ctx.fillRect(ux,y-f*kk,cw,f*kk);txt(nm,ux+cw/2,y-f*kk/2,{s:nm.length>1?15:22,w:700,a:'center',b:'middle',c:C.bg});y-=f*kk;}});
+   ctx.fillStyle=C.ink;ctx.fillRect(dx,base-kk,cw,kk);txt('W',dx+cw/2,base-kk/2,{s:22,w:700,a:'center',b:'middle',c:C.bg});line(ux-10,base,dx+cw+10,base,C.muted,2);
+   txt('Forces',(ux+dx+cw)/2,70,{s:20,w:700,a:'center',c:C.muted});
+   txt('Up',ux+cw/2,base+24,{s:18,a:'center'});txt('Down',dx+cw/2,base+24,{s:18,a:'center'});
+   const eq=Math.abs(net)<1e-6;txt(eq?'=':net>0?'>':'<',(ux+cw+dx)/2,base-kk/2,{s:36,w:700,a:'center',b:'middle',c:eq?C.ink:C.orange});
+   txt({coast:'Balanced: steady fall',burn:'Net up: slowing down',fall:'Net down: speeding up',rest:'Balanced: at rest'}[ph],(ux+dx+cw)/2,base+52,{s:16,w:700,a:'center',c:eq?C.purple:C.orange});}
+  // speed vs altitude chart
+  const X0=650,X1=960,Y0=505,Y1=110,vm=Math.ceil(P.v0*1.1/50)*50,xs=v=>X0+v/vm*(X1-X0),ys=h=>Y0-h/c.h0*(Y0-Y1);
+  ctx.fillStyle=C.surface;ctx.fillRect(X0-75,Y1-70,X1-X0+100,Y0-Y1+140);
+  const vs=vm>200?100:50;for(let v=0;v<=vm;v+=vs){line(xs(v),Y0,xs(v),Y1,C.line,1);txt(String(v),xs(v),Y0+24,{s:16,a:'center',c:C.muted,w:500});}
+  for(let h=0;h<=c.h0+1e-6;h+=step){line(X0,ys(h),X1,ys(h),C.line,1);txt(nf(h/1000,1),X0-10,ys(h)+6,{s:16,a:'right',c:C.muted,w:500});}
+  txt('falling speed (m/s)',(X0+X1)/2,Y0+50,{s:16,a:'center',c:C.muted,w:500});txt('altitude (km)',X0-65,Y1-16,{s:16,w:700,c:C.muted});
+  txt('Light the engine on the gold curve',X0-65,Y1-46,{s:18,w:700,c:C.purple});
+  ctx.strokeStyle=C['gold-ink'];ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();let lv=0,lh=0;for(let i=0;i<=60;i++){const v=vm*i/60,h=v*v/(2*c.a);if(h>c.h0)break;lv=v;lh=h;i?ctx.lineTo(xs(v),ys(h)):ctx.moveTo(xs(v),ys(h));}ctx.stroke();ctx.setLineDash([]);
+  const mv=0.55*vm,mh=mv*mv/(2*c.a);txt('stopping curve',xs(mv)-12,ys(mh)-12,{s:16,w:700,a:'right',c:C['gold-ink']});
+  const path=(upto,col,w)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();for(let i=0;i<=200;i++){const tt=Math.min(upto,c.tEnd*i/200*0.99999),q=this.state(P,tt);i?ctx.lineTo(xs(q.v),ys(q.h)):ctx.moveTo(xs(q.v),ys(q.h));if(c.tEnd*i/200>=upto)break;}ctx.stroke();};
+  path(c.tEnd,C.lav,4);path(t,C.purple,6);
+  ctx.fillStyle=C.orange;ctx.beginPath();ctx.arc(xs(s.done?(c.kind==='land'?0:c.vImp):s.v),ys(s.h),10,0,7);ctx.fill();
+  const bt=Math.max(0,Math.min(c.tb,t-c.t1)),out=s.done?(c.kind==='land'?(tw?'Caught':'Landed'):'Crashed'):'—';
+  return[['Time',t.toFixed(1)+' s'],['Altitude',n0(s.h)+' m'],['Falling speed',n0(s.v)+' m/s'],['Engine',s.eng?'On':'Off'],['Thrust T',nf(F.T,2)+' W'],['Net force',ph==='crash'?'—':Math.abs(net)<1e-6?'0':nf(Math.abs(net),2)+' W '+(net>0?'up':'down')],['Slowing rate',nf(c.a,1)+' m/s²'],['Must light at',n0(c.hI)+' m'],['Engine Δv used',n0(g0*P.tw*bt)+' m/s'],['…lost to gravity',n0(g0*bt)+' m/s'],['Result',out]];}},
+
+{id:'ship-catch',tab:'Ship catch',
+ note:'The Starship upper stage (Ship) comes home differently from the booster. It falls belly-first, so its broad side and heat shield face the air. That huge area keeps its terminal speed low: v_t = √(2mg ÷ ρC_DA). Near the ground it relights its engines, swings upright in a few seconds, and burns to stop exactly at the tower, sliding sideways into the chopsticks. The arms close under catch pins near the top of the ship and take its weight. SpaceX has caught Super Heavy boosters this way since October 2024 and designed Ship to be caught the same way. Switch to tail first: falling about three times faster means a longer burn and more than twice the propellant. Illustrative model: drag ignored during the burn, a 4 s flip at constant speed, sea-level engine Isp about 330 s.',
+ params:[{k:'att',label:'Falling attitude',type:'choice',options:['Belly-flop','Tail first'],v:0},{k:'m',label:'Ship mass on return',min:80,max:200,step:5,v:120,f:v=>v+' t'},{k:'tw',label:'Landing-burn T/W',min:1.3,max:3,step:0.05,v:2,f:v=>v.toFixed(2)}],
+ vt(P,att){const A=att===0?450:63.6,cd=att===0?1:0.75;return Math.sqrt(2*P.m*1000*g0/(1.225*cd*A));},
+ cost(P,att){const vt=this.vt(P,att),a=g0*(P.tw-1),tf=att===0?4:0,tb=vt/a,dv=vt+g0*(tf+tb);return{vt,a,tf,tb,dv,mp:P.m*(1-Math.exp(-dv/(330*g0)))};},
+ calc(P){const c=this.cost(P,P.att),hB=c.vt*c.vt/(2*c.a),hI=hB+c.vt*c.tf,h0=Math.max(1.35*hI,hI+150),t1=(h0-hI)/c.vt;return Object.assign(c,{hB,hI,h0,t1,tEnd:t1+c.tf+c.tb});},
+ state(P,t){const c=this.calc(P),bel=P.att===0;if(t<c.t1)return{h:c.h0-c.vt*t,v:c.vt,ang:bel?Math.PI/2:0,eng:0,ph:'fall'};const u=t-c.t1;
+  if(u<c.tf){const f=u/c.tf,e=f*f*(3-2*f);return{h:c.hI-c.vt*u,v:c.vt,ang:Math.PI/2*(1-e),eng:1,ph:'flip'};}
+  const w=u-c.tf;if(w<c.tb)return{h:Math.max(0,c.hB-c.vt*w+0.5*c.a*w*w),v:c.vt-c.a*w,ang:0,eng:1,ph:'burn',f:w/c.tb};
+  return{h:0,v:0,ang:0,eng:0,ph:'caught',f:1};},
+ dur(P){return this.calc(P).tEnd+2;},rate(P){return Math.max(1,this.calc(P).tEnd/20);},tfmt:t=>t.toFixed(1)+' s',
+ steps(P){const c=this.calc(P),b=P.att===0,s=[{t:0,label:(b?'Falling belly-first':'Falling tail first')+' at '+n0(c.vt)+' m/s: drag balances weight'}];
+  if(b){s.push({t:c.t1,label:'Engines relight '+n0(c.hI)+' m above the arms and flip the ship upright'});s.push({t:c.t1+c.tf,label:'Upright: the landing burn slows it by '+nf(c.a,1)+' m/s every second'});}
+  else s.push({t:c.t1,label:'Engines light '+n0(c.hI)+' m above the arms: a long burn from '+n0(c.vt)+' m/s'});
+  s.push({t:c.t1+c.tf+c.tb*0.6,label:'Sliding sideways into the chopsticks'});
+  s.push({t:c.tEnd,label:'Caught: the arms take the weight at the catch pins'});return s;},
+ ship(cx,cy,ang,s,eng,t){ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);ctx.scale(s,s);
+  if(eng)flame(0,166,0.8,120,t);
+  ctx.fillStyle=C.gray;[-12,12].forEach(x=>{ctx.beginPath();ctx.moveTo(x-9,166);ctx.lineTo(x+9,166);ctx.lineTo(x+6,150);ctx.lineTo(x-6,150);ctx.closePath();ctx.fill();});
+  [-1,1].forEach(d=>{ctx.beginPath();ctx.moveTo(d*22,150);ctx.lineTo(d*46,150);ctx.lineTo(d*46,110);ctx.lineTo(d*22,90);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(d*16,-150);ctx.lineTo(d*34,-140);ctx.lineTo(d*34,-112);ctx.lineTo(d*20,-104);ctx.closePath();ctx.fill();});
+  ctx.fillStyle=C.body;ctx.fillRect(-22,-150,44,300);ctx.beginPath();ctx.moveTo(-22,-150);ctx.quadraticCurveTo(-20,-185,0,-200);ctx.quadraticCurveTo(20,-185,22,-150);ctx.closePath();ctx.fill();
+  ctx.fillStyle=C.ink;ctx.fillRect(4,-150,18,300);ctx.beginPath();ctx.moveTo(4,-150);ctx.lineTo(22,-150);ctx.quadraticCurveTo(20,-185,4,-196);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=C.purple;ctx.lineWidth=3;ctx.strokeRect(-22,-150,44,300);
+  ctx.fillStyle=C.gold;ctx.fillRect(-34,-96,12,10);ctx.fillRect(22,-96,12,10);
+  ctx.restore();},
+ draw(t,P){const c=this.calc(P),S=this.state(P,t),gy=545,catchY=330,top=95,yOf=h=>catchY-h/c.h0*(catchY-top),s=0.55,tx=430,cxC=330,POFF=91;
+  clear();ctx.fillStyle=C.ground;ctx.fillRect(0,gy,640,H-gy);
+  const step=nice(c.h0/4);line(60,catchY,60,top,C.muted,2);for(let h=0;h<=c.h0+1e-6;h+=step){const y=yOf(h);line(54,y,66,y,C.muted,2);txt(h>=1000?nf(h/1000,1)+' km':n0(h)+' m',48,y+6,{s:16,a:'right',c:C.muted,w:500});}
+  txt('Height above the arms',20,top-30,{s:16,w:700,c:C.muted});
+  const ty=115;line(tx,gy,tx,ty,C.gray,5);line(tx+40,gy,tx+40,ty,C.gray,5);for(let y=gy;y>ty+34;y-=34){line(tx,y,tx+40,y-34,C.gray,2);line(tx,y-34,tx+40,y-34,C.gray,2);}
+  txt('Launch tower',tx+20,gy+34,{s:18,w:700,a:'center',c:C.ink});
+  const f=S.f||0,sd=S.ph==='caught'?1:Math.max(0,Math.min(1,(f-0.3)/0.7)),x=220+(cxC-220)*sd*sd*(3-2*sd),pinY=yOf(S.h),cy=pinY+POFF*s*Math.cos(S.ang);
+  this.ship(x,cy,S.ang,s,S.eng,t);
+  const q=S.ph==='caught'?1:S.ph==='burn'?Math.max(0,(f-0.8)/0.2):0,L=30+48*q;
+  ctx.fillStyle=C.gray;ctx.fillRect(tx-8,catchY-14,56,36);ctx.strokeStyle=C['gold-ink'];ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(tx,catchY+8);ctx.lineTo(tx-L,catchY+8);ctx.stroke();ctx.lineCap='butt';
+  txt('Chopsticks',tx+60,catchY+12,{s:16,w:700,c:C['gold-ink']});
+  const k=55,ax=x-50-85*Math.sin(S.ang),up={fall:[1,C.gray,'D'],flip:[1,C.purple,'T'],burn:[P.tw,C.purple,'T'],caught:[1,C['gold-ink'],'Arms']}[S.ph];
+  arrow(ax,cy-6,ax,cy-6-up[0]*k,up[1],9);txt(up[2],ax+12,cy-6-up[0]*k/2+8,{s:22,w:700,c:up[1]});
+  arrow(ax,cy+6,ax,cy+6+k,C.ink,9);txt('W',ax+12,cy+6+k/2+8,{s:22,w:700,c:C.ink});
+  if(S.ph==='caught')txt('Caught!',cxC,60,{s:30,w:700,a:'center',c:C.purple});
+  ctx.fillStyle=C.surface;ctx.fillRect(650,30,340,540);
+  txt('Landing propellant',670,72,{s:20,w:700,c:C.muted});
+  const cb=this.cost(P,0),ct=this.cost(P,1),mx=Math.max(cb.mp,ct.mp),bw=240;
+  [[cb,'Belly-flop',0],[ct,'Tail first',1]].forEach(([qq,nm,i])=>{const y=112+i*96,on=P.att===i,w=Math.max(4,bw*qq.mp/mx);txt(nm+(on?' (shown)':''),670,y,{s:18,w:700,c:on?C.purple:C.muted});ctx.fillStyle=on?C.purple:C.lav;ctx.fillRect(670,y+12,w,30);txt(nf(qq.mp,1)+' t',678+w,y+34,{s:18,w:700});txt('falls at '+n0(qq.vt)+' m/s · Δv '+n0(qq.dv)+' m/s',670,y+66,{s:16,w:500,c:C.muted});});
+  txt('Terminal speed',670,330,{s:18,w:700,c:C.muted});txt('v_t = √(2mg ÷ ρ·C_D·A)',670,364,{s:20,w:700});
+  txt('Belly: A ≈ 450 m², C_D ≈ 1.0',670,398,{s:16,w:500,c:C.muted});txt('Tail first: A ≈ 64 m², C_D ≈ 0.75',670,424,{s:16,w:500,c:C.muted});
+  txt({fall:'Falling: drag = weight',flip:'Flipping upright',burn:'Net force up: slowing',caught:'Arms hold the weight'}[S.ph],670,490,{s:22,w:700,c:C.purple});
+  return[['Time',t.toFixed(1)+' s'],['Phase',{fall:'Falling',flip:'Flip',burn:'Landing burn',caught:'Caught'}[S.ph]],['Height above arms',n0(S.h)+' m'],['Falling speed',n0(S.v)+' m/s'],['Tilt from upright',Math.round(S.ang*180/Math.PI)+'°'],['Engines',S.eng?'On':'Off'],['Terminal speed',n0(c.vt)+' m/s'],['Landing Δv',n0(c.dv)+' m/s'],['Landing propellant',nf(c.mp,1)+' t'],['Share of ship mass',nf(c.mp/P.m*100,1)+'%']];}},
+
+{id:'orbit',tab:'Orbit insertion',
+ note:'An orbit is a fall that keeps missing the ground. At engine cutoff the upper stage must fly level (climb angle 0°) at the circular speed √(μ/r), about 7.7 km/s in low orbit. Slower, and the far side of the path dips into the air. Faster, and the far side rises into an ellipse. At √2 times circular speed it escapes. Rockets often cut off low, coast up to apogee, then fire a short circularization burn there. Earth and orbits are drawn to scale; the gold ring is the top 100 km of atmosphere.',
+ params:[{k:'alt',label:'Cutoff altitude',min:150,max:1000,step:10,v:400,f:v=>v+' km'},{k:'v',label:'Cutoff speed',min:6,max:11.5,step:0.01,v:7,f:v=>v.toFixed(2)+' km/s'},{k:'gam',label:'Climb angle at cutoff',min:-5,max:5,step:0.5,v:0,f:v=>v.toFixed(1)+'°'},{k:'kick',label:'At apogee',type:'choice',options:['Coast','Circularize'],v:0}],
+ cache:{},
+ run(P){const key=[P.alt,P.v,P.gam,P.kick].join('|');if(this.cache[key])return this.cache[key];
+  const r0=RE+P.alt,g=P.gam*Math.PI/180,pts=[],acc=(x,y)=>{const r=Math.hypot(x,y),k=-MU/(r*r*r);return[k*x,k*y];};
+  let x=0,y=r0,vx=-P.v*Math.cos(g),vy=P.v*Math.sin(g),t=0,sweep=0,pa=Math.atan2(y,x),pv=0,burn=null,end='orbit';
+  const kick=first=>{const r=Math.hypot(x,y),vr=(x*vx+y*vy)/r,vc=Math.sqrt(MU/r);
+   if(P.kick===1&&!burn&&((pv>1e-9&&vr<=1e-9)||(first&&Math.abs(vr)<1e-9&&Math.hypot(vx,vy)<vc))){const nx=-y/r*vc,ny=x/r*vc;burn={t,x,y,dv:Math.hypot(nx-vx,ny-vy)*1000};vx=nx;vy=ny;sweep=0;}
+   pv=(x*vx+y*vy)/r;};
+  kick(true);pts.push({t,x,y,vx,vy});
+  for(let i=0;i<20000;i++){const r=Math.hypot(x,y),dt=Math.min(120,10*Math.pow(r/r0,1.5));
+   const a1=acc(x,y),u2=vx+a1[0]*dt/2,w2=vy+a1[1]*dt/2,a2=acc(x+vx*dt/2,y+vy*dt/2),u3=vx+a2[0]*dt/2,w3=vy+a2[1]*dt/2,a3=acc(x+u2*dt/2,y+w2*dt/2),u4=vx+a3[0]*dt,w4=vy+a3[1]*dt,a4=acc(x+u3*dt,y+w3*dt);
+   x+=dt/6*(vx+2*u2+2*u3+u4);y+=dt/6*(vy+2*w2+2*w3+w4);vx+=dt/6*(a1[0]+2*a2[0]+2*a3[0]+a4[0]);vy+=dt/6*(a1[1]+2*a2[1]+2*a3[1]+a4[1]);t+=dt;
+   const ang=Math.atan2(y,x);let da=ang-pa;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;sweep+=Math.abs(da);pa=ang;
+   const rn=Math.hypot(x,y);if(rn<=RE+80){end='reentry';pts.push({t,x,y,vx,vy});break;}
+   kick(false);pts.push({t,x,y,vx,vy});
+   if(sweep>=2*Math.PI-1e-3){end='orbit';break;}if(rn>12*RE){end='escape';break;}if(t>4*86400){end='long';break;}}
+  return this.cache[key]={pts,burn,end};},
+ at(P,t){const R=this.run(P),s=seek(R.pts,'t',t);return Object.assign(mix(R.pts,s),{i:s.i});},
+ dur(P){const p=this.run(P).pts;return p[p.length-1].t;},rate(P){return this.dur(P)/14;},
+ tfmt:t=>t<10800?'T+'+n0(t/60)+' min':'T+'+nf(t/3600,1)+' h',
+ steps:()=>[{set:{alt:400,v:7,gam:0,kick:0},label:'Too slow, 7.0 km/s: the path curves back into Earth'},{set:{alt:400,v:7.67,gam:0,kick:0},label:'Circular speed, 7.67 km/s: a circular orbit at 400 km'},{set:{alt:400,v:8.2,gam:0,kick:0},label:'Faster, 8.2 km/s: an ellipse that rises high on the far side'},{set:{alt:400,v:10.9,gam:0,kick:0},label:'Escape speed, 10.9 km/s: it never comes back'},{set:{alt:400,v:7.67,gam:3,kick:0},label:'Right speed, but climbing at 3°: the far side dips into the air'},{set:{alt:200,v:7.85,gam:0,kick:1},label:'Cut off at 200 km, coast up to apogee, then circularize'}],
+ draw(t,P){const R=this.run(P),pts=R.pts,cur=this.at(P,t),el=orbEl(cur.x,cur.y,cur.vx,cur.vy),last=pts[pts.length-1],fin=orbEl(last.x,last.y,last.vx,last.vy);clear();
+  let a=-RE*1.05,b=RE*1.05,lo=-RE*1.05,hi=RE*1.05;pts.forEach(p=>{if(Math.abs(p.x)>12*RE||Math.abs(p.y)>12*RE)return;a=Math.min(a,p.x);b=Math.max(b,p.x);lo=Math.min(lo,p.y);hi=Math.max(hi,p.y);});
+  const sc=Math.min(600/(b-a),520/(hi-lo),195/RE),ox=330-sc*(a+b)/2,oy=310+sc*(lo+hi)/2,X=v=>ox+v*sc,Y=v=>oy-v*sc;
+  ctx.fillStyle=C.lav;ctx.beginPath();ctx.arc(X(0),Y(0),RE*sc,0,7);ctx.fill();
+  ctx.strokeStyle=C.gold;ctx.globalAlpha=0.8;ctx.lineWidth=Math.max(2,100*sc);ctx.beginPath();ctx.arc(X(0),Y(0),(RE+50)*sc,0,7);ctx.stroke();ctx.globalAlpha=1;
+  txt('Earth',X(0),Y(0)+8,{s:Math.max(14,Math.min(26,RE*sc/5)),w:700,a:'center',c:C.ink});
+  ctx.strokeStyle=C.muted;ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(X(p.x),Y(p.y)):ctx.moveTo(X(p.x),Y(p.y)));ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle=C.purple;ctx.lineWidth=5;ctx.beginPath();for(let i=0;i<=cur.i;i++){const p=pts[i];i?ctx.lineTo(X(p.x),Y(p.y)):ctx.moveTo(X(p.x),Y(p.y));}ctx.lineTo(X(cur.x),Y(cur.y));ctx.stroke();
+  const lab=(px,py,s,col,off)=>{off=off||16;const r=Math.hypot(px,py),ux=px/r,uy=py/r,al=ux>0.3?'left':ux<-0.3?'right':'center';ctx.font='700 16px '+FF;const wd=ctx.measureText(s).width,k=al==='left'?0:al==='right'?1:0.5;let lx=X(px)+ux*off;lx=Math.max(8+wd*k,Math.min(640-wd*(1-k),lx));txt(s,lx,Y(py)-uy*off+6,{s:16,w:700,c:col,a:al});};
+  ctx.fillStyle=C['gold-ink'];ctx.beginPath();ctx.arc(X(pts[0].x),Y(pts[0].y),7,0,7);ctx.fill();lab(pts[0].x,pts[0].y,'Engine cutoff',C['gold-ink'],38);
+  if(el.bound&&el.e>0.01){const ux=el.ex/el.e,uy=el.ey/el.e;[[el.rp,'Perigee ',1],[el.ra,'Apogee ',-1]].forEach(([rr,nm,sg])=>{const px=sg*ux*rr,py=sg*uy*rr;if(Math.abs(X(px)-330)>420||Math.abs(Y(py)-310)>320)return;
+   ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(X(px),Y(py),5,0,7);ctx.fill();lab(px,py,nm+(rr<RE?'below ground':n0(rr-RE)+' km'),C.ink);});}
+  if(R.burn){const bx=X(R.burn.x),byy=Y(R.burn.y),done=t>=R.burn.t;ctx.strokeStyle=C.orange;ctx.fillStyle=C.orange;ctx.lineWidth=3;ctx.beginPath();ctx.arc(bx,byy,10,0,7);done?ctx.fill():ctx.stroke();
+   lab(R.burn.x,R.burn.y,done?'Burn +'+n0(R.burn.dv)+' m/s':'Burn here',C.orange,22);}
+  arrow(X(cur.x),Y(cur.y),X(cur.x)+cur.vx*9,Y(cur.y)-cur.vy*9,C.orange,5);ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(X(cur.x),Y(cur.y),8,0,7);ctx.fill();
+  if(t>=last.t-1e-6&&R.end==='reentry')txt('Re-enters the atmosphere',X(last.x),Y(last.y)+(last.y<0?36:-24),{s:20,w:700,a:'center',c:C.orange});
+  // speed bar + result
+  const vc=Math.sqrt(MU/(RE+P.alt)),ve=vc*Math.SQRT2,bx=690,bw=270,by=130,sx=v=>bx+(Math.max(6,Math.min(12,v))-6)/6*bw;
+  ctx.fillStyle=C.surface;ctx.fillRect(668,40,322,520);
+  txt('Speed at cutoff',bx,76,{s:20,w:700,c:C.muted});
+  ctx.fillStyle=C.line;ctx.fillRect(bx,by,sx(vc)-bx,28);ctx.fillStyle=C.lav;ctx.fillRect(sx(vc),by,sx(ve)-sx(vc),28);ctx.fillStyle=C.gold;ctx.fillRect(sx(ve),by,bx+bw-sx(ve),28);
+  txt('falls',(bx+sx(vc))/2,by+20,{s:14,w:700,a:'center',c:C.ink});txt('orbit',(sx(vc)+sx(ve))/2,by+20,{s:14,w:700,a:'center',c:C.ink});txt('escape',(sx(ve)+bx+bw)/2,by+20,{s:14,w:700,a:'center',c:'#1E1030'});
+  [6,8,10,12].forEach(v=>txt(String(v),sx(v),by+80,{s:16,a:'center',c:C.muted,w:500}));
+  line(sx(vc),by-8,sx(vc),by+28,C['gold-ink'],3);txt('circular '+nf(vc,2),sx(vc)+4,by-14,{s:16,w:700,a:'right',c:C['gold-ink']});
+  line(sx(ve),by-8,sx(ve),by+28,C.orange,3);txt('escape '+nf(ve,2),Math.min(sx(ve),bx+bw-50),by-14,{s:16,w:700,a:'center',c:C.orange});
+  ctx.fillStyle=C.purple;ctx.beginPath();ctx.moveTo(sx(P.v),by+30);ctx.lineTo(sx(P.v)+10,by+58);ctx.lineTo(sx(P.v)-10,by+58);ctx.closePath();ctx.fill();
+  txt('Yours: '+nf(P.v,2)+' km/s',Math.max(bx+80,Math.min(bx+bw-80,sx(P.v))),by+110,{s:18,w:700,a:'center',c:C.purple});
+  const fell=R.end==='reentry',esc=!fin.bound;
+  txt('Result',bx,290,{s:18,w:700,c:C.muted});txt(fell?'Falls back into the air':esc?'Escapes Earth':'Stays in orbit',bx,328,{s:28,w:700,c:fell?C.orange:C.purple});
+  const L=[];if(fell)L.push('Lowest point '+(fin.rp<RE?'below the surface':n0(fin.rp-RE)+' km'));else if(esc)L.push('Faster than √2 × circular');else{L.push('Perigee '+n0(fin.rp-RE)+' km');L.push('Apogee '+n0(fin.ra-RE)+' km');L.push('Period '+fmtT(fin.T));}
+  if(R.burn)L.push('Circularize burn '+n0(R.burn.dv)+' m/s');L.forEach((s,i)=>txt(s,bx,372+i*32,{s:20,w:600}));
+  return[['Time',this.tfmt(t)],['Altitude',n0(el.r-RE)+' km'],['Speed',nf(el.v,2)+' km/s'],['Circular speed at cutoff',nf(vc,2)+' km/s'],['Escape speed at cutoff',nf(ve,2)+' km/s'],['Perigee now',el.bound?(el.rp<RE?'below ground':n0(el.rp-RE)+' km'):'—'],['Apogee now',el.bound?n0(el.ra-RE)+' km':'escaping'],['Period now',el.bound?fmtT(el.T):'—'],['Circularize Δv',R.burn?n0(R.burn.dv)+' m/s':'—']];}},
+
+{id:'keep',tab:'Keeping orbit',
+ note:'Even at 400 km there is a trace of air. Drag steals a little energy every lap, so the orbit sinks, and it sinks faster as the air thickens. An active Sun heats and puffs up the upper atmosphere, multiplying drag. Stations fire small reboost burns to climb back. Geostationary satellites feel almost no drag but still spend about 50 m/s a year against the pull of the Sun and Moon. Illustrative model: ISS-like station, 420 t, ballistic coefficient 190 kg/m², thrusters Isp 300 s.',
+ params:[{k:'h0',label:'Starting altitude',min:300,max:500,step:5,v:420,f:v=>v+' km'},{k:'sun',label:'Sun',type:'choice',options:['Quiet Sun','Active Sun'],v:0},{k:'rb',label:'Reboosts',type:'choice',options:['None','Stay within 5 km'],v:0}],
+ cache:{},
+ rho(P,h){return (P.sun?6e-12:1e-12)*Math.exp(-(h-400)/(P.sun?65:50));},
+ sink(P,h){return this.rho(P,h)/190*Math.sqrt(MU*1e9*(RE+h)*1000)*86400;},
+ run(P){const key=P.h0+'|'+P.sun+'|'+P.rb;if(this.cache[key])return this.cache[key];let h=P.h0,end=365,re=false;const pts=[{d:0,h}],ev=[];
+  for(let i=1;i<=7300;i++){const d=i*0.05;h-=this.sink(P,h)*0.05/1000;
+   if(P.rb===1&&h<P.h0-5){const r1=RE+h,r2=RE+P.h0,at=(r1+r2)/2,dv=(Math.sqrt(MU/r1)*(Math.sqrt(r2/at)-1)+Math.sqrt(MU/r2)*(1-Math.sqrt(r1/at)))*1000;pts.push({d,h});ev.push({d,dv});h=P.h0;pts.push({d:d+1e-6,h});}
+   else if(i%5===0||h<200)pts.push({d,h});
+   if(h<200){end=d;re=true;break;}}
+  return this.cache[key]={pts,ev,end,re};},
+ dur(P){const R=this.run(P);return R.re?R.end:365;},rate(P){return this.dur(P)/15;},tfmt:t=>'Day '+Math.floor(t),
+ at(P,d){const R=this.run(P);return mix(R.pts,seek(R.pts,'d',d)).h;},
+ tally(P,d){let n=0,dv=0;this.run(P).ev.forEach(e=>{if(e.d<=d){n++;dv+=e.dv;}});return{n,dv};},
+ steps(P){const R=this.run(P),D=this.dur(P),s=[{t:0,label:'Day 0: circular orbit at '+P.h0+' km'}];
+  if(R.ev.length)s.push({t:R.ev[0].d,label:'Day '+Math.floor(R.ev[0].d)+': a '+nf(R.ev[0].dv,1)+' m/s reboost burn climbs back to '+P.h0+' km'});
+  [[30,'After one month'],[182,'After six months'],[365,'After one year']].forEach(([d,l])=>{if(d<D-1e-6||(d===365&&!R.re)){const tl=this.tally(P,d),h=this.at(P,d);
+   s.push({t:d,label:l+': '+n0(h)+' km'+(P.rb?', '+tl.n+' reboost'+(tl.n===1?'':'s')+', '+nf(tl.dv,1)+' m/s used':', down '+nf(P.h0-h,1)+' km')});}});
+  if(R.re)s.push({t:R.end,label:'Day '+Math.floor(R.end)+': below 200 km, it re-enters within days'});
+  return s.sort((a,b)=>a.t-b.t);},
+ draw(t,P){const R=this.run(P),D=this.dur(P),h=this.at(P,t),tl=this.tally(P,t);clear(C.surface);
+  const x0=100,x1=620,y0=500,y1=90;let lo=P.h0;R.pts.forEach(p=>{if(p.h<lo)lo=p.h;});const hi=P.h0+5;lo=Math.min(hi-20,Math.floor((lo-5)/10)*10);
+  const xs=d=>x0+d/D*(x1-x0),ys=v=>y0-(v-lo)/(hi-lo)*(y0-y1),gs=nice((hi-lo)/5);
+  for(let v=Math.ceil(lo/gs)*gs;v<=hi;v+=gs){line(x0,ys(v),x1,ys(v),C.line,1);txt(n0(v),x0-12,ys(v)+6,{s:16,a:'right',c:C.muted,w:500});}
+  const ds=nice(D/5);for(let d=0;d<=D+1e-6;d+=ds)txt(n0(d),xs(d),y0+26,{s:16,a:'center',c:C.muted,w:500});
+  txt('day',(x0+x1)/2,y0+56,{s:16,a:'center',c:C.muted,w:500});txt('altitude (km)',x0-80,y1-30,{s:16,w:700,c:C.muted});
+  if(P.rb){line(x0,ys(P.h0-5),x1,ys(P.h0-5),C['gold-ink'],2,[8,8]);txt('reboost line',x1-4,ys(P.h0-5)+22,{s:16,w:700,a:'right',c:C['gold-ink']});}
+  const tr=(upto,col,w)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();let f=true;for(const p of R.pts){if(p.d>upto)break;f?ctx.moveTo(xs(p.d),ys(p.h)):ctx.lineTo(xs(p.d),ys(p.h));f=false;}if(upto<D)ctx.lineTo(xs(upto),ys(h));ctx.stroke();};
+  tr(D,C.lav,3);tr(t,C.purple,5);R.ev.forEach(e=>{if(e.d<=t)line(xs(e.d),ys(P.h0-5),xs(e.d),ys(P.h0),C.orange,4);});
+  ctx.fillStyle=C.orange;ctx.beginPath();ctx.arc(xs(t),ys(h),9,0,7);ctx.fill();
+  if(R.re&&t>=R.end-1e-6)txt('Re-entry on day '+Math.floor(R.end),x1,50,{s:22,w:700,a:'right',c:C.orange});
+  // air column
+  const ax=740,aw=120,ab=520,at=100,hy=v=>ab-(v-150)/400*(ab-at),sx=ax+aw/2,sy=hy(Math.max(150,Math.min(550,h)));
+  txt('Air density',sx,at-40,{s:18,w:700,a:'center',c:C.muted});txt('darker = more drag',sx,at-16,{s:14,a:'center',c:C.muted,w:500});
+  for(let v=150;v<550;v+=10){const L=Math.log10(this.rho(P,v+5));ctx.fillStyle=C.purple;ctx.globalAlpha=Math.max(0.03,Math.min(0.75,(L+14)/5*0.75));const ya=Math.round(hy(v+10)),yb=Math.round(hy(v));ctx.fillRect(ax,ya,aw,yb-ya);}ctx.globalAlpha=1;
+  ctx.strokeStyle=C.line;ctx.lineWidth=2;ctx.strokeRect(ax,at,aw,ab-at);[200,300,400,500].forEach(v=>txt(v+' km',ax-8,hy(v)+6,{s:16,a:'right',c:C.muted,w:500}));
+  if(R.ev.some(e=>t>=e.d&&t<e.d+4)){ctx.fillStyle=C.orange;ctx.beginPath();ctx.moveTo(sx-30,sy-6);ctx.lineTo(sx-56,sy);ctx.lineTo(sx-30,sy+6);ctx.closePath();ctx.fill();}
+  ctx.fillStyle=C.gold;ctx.fillRect(sx-32,sy-12,20,24);ctx.fillRect(sx+12,sy-12,20,24);ctx.fillStyle=C.ink;ctx.fillRect(sx-12,sy-5,24,10);
+  txt(nf(h,1)+' km',sx,ab+32,{s:22,w:700,a:'center'});
+  const sk=this.sink(P,h),prop=420000*(1-Math.exp(-tl.dv/(300*g0)));
+  return[['Day',String(Math.floor(t))],['Altitude',nf(h,1)+' km'],['Air density',sci(this.rho(P,h))+' kg/m³'],['Sinking',n0(sk)+' m/day'],['Orbital speed',n0(Math.sqrt(MU/(RE+h))*1000)+' m/s'],['Reboosts',String(tl.n)],['Δv used',nf(tl.dv,1)+' m/s'],['Propellant used',n0(prop)+' kg']];}}
+];
+
+/* ---------- state + UI ---------- */
+const DESC={"pad": "Picture: a rocket on the launch pad with arrows for thrust T, weight W, pad support N and clamp force C. On the right, two bars compare the upward forces with the downward forces.", "liftoff": "Picture: three rockets with different thrust-to-weight ratios lift off side by side against a height scale in metres.", "burn": "Picture: a graph of acceleration against time that curves upward as propellant burns, with dashed lines at 1 g, 2 g and more. A column on the right shows the remaining mass.", "max-q": "Picture: a graph of dynamic pressure q against time that rises to a peak (Max Q) and falls, with dashed curves for speed and air density. A column on the right shows altitude.", "rocket-equation": "Picture: two curves of Δv against mass ratio for exhaust velocities A and B, with a dashed target line. A column on the right shows the propellant share.", "dv-budget": "Picture: a bar showing the Δv this single stage can deliver, with marks for a 100 km hop, low Earth orbit and a lunar transfer. A column on the right compares the propellant share with what orbit needs.", "staging": "Picture: a one- or two-stage rocket whose tanks drain as propellant burns; stage 1 falls away at separation. A graph shows Δv against propellant burned for both designs, with the orbit target line.", "separation": "Picture: stage 2 above stage 1 at the moment of separation, with a cutaway of the stage 2 tank showing whether the propellant is settled or floating. A checklist on the right marks each step as done or failed, and a small graph shows the gap between the stages.", "nozzle": "Picture: a cutaway rocket nozzle with gas flowing out and arrows for gas pressure on the walls. A graph on the right shows the thrust coefficient against area ratio at sea level and in vacuum.", "mass-budget": "Picture: a stacked column of payload, inert mass and propellant that shrinks as propellant burns. A graph on the right shows Δv against the share of propellant burned.", "tank": "Picture: a side view of the tank to scale and a cross-section of its wall with pressure arrows. Bars at the bottom compare the propellant mass with the tank wall mass.", "landing": "Picture: a booster descending onto a drone ship or a launch tower, with arrows for thrust, weight, drag and support, and bars comparing the up and down forces. A graph on the right plots altitude against falling speed with the gold stopping curve.", "ship-catch": "Picture: Starship's upper stage falling beside the launch tower, flipping upright and being caught by the tower arms. A panel compares the propellant needed for a belly-flop and a tail-first fall.", "orbit": "Picture: Earth and the spacecraft's path drawn to scale, with markers for engine cutoff, perigee, apogee and any burn. A bar on the right compares the cutoff speed with circular and escape speed.", "keep": "Picture: a graph of the station's altitude over the year as drag lowers it, with jumps at each reboost. A column on the right shades air density by altitude and shows the station's height."};
+const st={i:0,t:0,play:false,speed:1,P:[],stepIdx:[]};
+SIMS.forEach((s,i)=>{st.P[i]={};s.params.forEach(p=>st.P[i][p.k]=p.v);st.stepIdx[i]=0;});
+const $=id=>document.getElementById(id);
+const tabs=$('tabs');
+SIMS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.tab;b.setAttribute('role','tab');b.setAttribute('aria-controls','stage');b.id='tab-'+s.id;b.addEventListener('click',()=>select(i,true));tabs.appendChild(b);});
+const sim=()=>SIMS[st.i],P=()=>st.P[st.i];
+tabs.addEventListener('keydown',e=>{const rtl=document.documentElement.dir==='rtl';let k=null;if(e.key==='ArrowRight')k=rtl?-1:1;else if(e.key==='ArrowLeft')k=rtl?1:-1;else if(e.key==='Home')k='h';else if(e.key==='End')k='e';if(k==null)return;e.preventDefault();e.stopPropagation();const n=SIMS.length,i=k==='h'?0:k==='e'?n-1:(st.i+k+n)%n;select(i,true);$('tab-'+SIMS[i].id).focus();});
+function dur(){return sim().dur.call(sim(),P());}
+function isPreset(){const s=sim().steps.call(sim(),P());return s.length&&s[0].set;}
+const T_=x=>x;
+function buildParams(){const box=$('params');box.innerHTML='';const s=sim();
+  s.params.forEach(p=>{const w=document.createElement('div');w.className='param';
+   if(p.type==='select'){const id='p-'+s.id+'-'+p.k;w.innerHTML='<label for="'+id+'" style="color:var(--muted)"></label><select class="psel" id="'+id+'"></select>';w.querySelector('label').textContent=T_(p.label);const se=w.querySelector('select');p.options.forEach((o,j)=>{const op=document.createElement('option');op.value=j;op.textContent=T_(o);se.appendChild(op);});se.value=P()[p.k];se.addEventListener('change',()=>{P()[p.k]=parseInt(se.value,10);st.stepIdx[st.i]=-1;syncParams();});}
+   else if(p.type==='choice'){const lab=document.createElement('span');lab.textContent=p.label;lab.style.color='var(--muted)';const seg=document.createElement('div');seg.className='seg';
+    p.options.forEach((o,j)=>{const b=document.createElement('button');b.textContent=o;b.id='p-'+s.id+'-'+p.k+'-'+j;b.setAttribute('aria-pressed',P()[p.k]===j?'true':'false');b.addEventListener('click',()=>{P()[p.k]=j;st.stepIdx[st.i]=-1;syncParams();});seg.appendChild(b);});
+    w.appendChild(lab);w.appendChild(seg);}
+   else{const id='p-'+s.id+'-'+p.k;w.innerHTML='<div class="row"><label for="'+id+'">'+p.label+'</label><output id="o-'+id+'"></output></div><input type="range" id="'+id+'" min="'+p.min+'" max="'+p.max+'" step="'+p.step+'">';
+    const inp=w.querySelector('input');inp.value=P()[p.k];inp.addEventListener('input',()=>{P()[p.k]=parseFloat(inp.value);st.stepIdx[st.i]=-1;syncParams();});}
+   box.appendChild(w);});
+  syncParams();}
+function syncParams(){const s=sim();s.params.forEach(p=>{if(p.type==='select'){const se=$('p-'+s.id+'-'+p.k);if(se&&+se.value!==P()[p.k])se.value=P()[p.k];}else if(p.type==='choice'){p.options.forEach((o,j)=>{const b=$('p-'+s.id+'-'+p.k+'-'+j);if(b)b.setAttribute('aria-pressed',P()[p.k]===j?'true':'false');});}
+  else{const id='p-'+s.id+'-'+p.k,inp=$(id),o=$('o-'+id);if(inp&&parseFloat(inp.value)!==P()[p.k])inp.value=P()[p.k];if(o)o.textContent=p.f(P()[p.k]);}});
+  const d=dur();if(st.t>d&&!sim().loop)st.t=d;}
+function select(i,push){st.i=i;st.play=false;st.t=0;
+  SIMS.forEach((s,j)=>{const b=$('tab-'+s.id);b.setAttribute('aria-selected',j===i?'true':'false');b.tabIndex=j===i?0:-1;});$('stage').setAttribute('aria-labelledby','tab-'+sim().id);$('cvdesc').textContent=T_(DESC[sim().id]||'');
+  $('note').textContent=sim().note;buildParams();
+  const hasT=dur()>0;$('scrubWrap').hidden=!hasT;$('bPlay').hidden=!hasT;$('speed').hidden=!hasT||sim().loop;
+  if(push){try{history.replaceState(null,'','#'+sim().id);}catch(e){try{location.hash=sim().id;}catch(e2){}}}}
+function curStep(){const s=sim().steps.call(sim(),P());if(isPreset())return{list:s,idx:st.stepIdx[st.i]};let idx=0;s.forEach((x,j)=>{if(x.t<=st.t+1e-6)idx=j;});return{list:s,idx};}
+function go(dir){const s=sim().steps.call(sim(),P());st.play=false;
+  if(isPreset()){let k=st.stepIdx[st.i];k=k<0?(dir>0?0:s.length-1):Math.max(0,Math.min(s.length-1,k+dir));st.stepIdx[st.i]=k;Object.assign(P(),s[k].set);if(!sim().loop)st.t=0;syncParams();return;}
+  if(dir>0){const n=s.find(x=>x.t>st.t+1e-4);if(n)st.t=n.t;}else{const p=[...s].reverse().find(x=>x.t<st.t-1e-4);st.t=p?p.t:0;}}
+function setPlay(v){st.play=v;}
+$('bPlay').addEventListener('click',()=>{if(!st.play&&!sim().loop&&st.t>=dur()-1e-6)st.t=0;setPlay(!st.play);});
+$('bNext').addEventListener('click',()=>go(1));$('bPrev').addEventListener('click',()=>go(-1));
+$('bReset').addEventListener('click',()=>{st.play=false;st.t=0;if(isPreset()){st.stepIdx[st.i]=0;Object.assign(P(),sim().steps.call(sim(),P())[0].set);syncParams();}});
+$('scrub').addEventListener('input',e=>{st.play=false;st.t=dur()*e.target.value/1000;});
+$('speed').addEventListener('change',e=>st.speed=parseFloat(e.target.value));
+$('bDefaults').addEventListener('click',()=>{sim().params.forEach(p=>P()[p.k]=p.v);st.stepIdx[st.i]=0;syncParams();});
+$('bFull').addEventListener('click',()=>{const el=$('stage');try{if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});}catch(e){}});
+document.addEventListener('keydown',e=>{if(e.target!==cv)return;
+  if(e.key===' '){e.preventDefault();$('bPlay').hidden||$('bPlay').click();}
+  else if(e.key==='ArrowRight'){e.preventDefault();if(e.shiftKey){st.play=false;st.t=Math.min(dur(),st.t+dur()/100);}else go(1);}
+  else if(e.key==='ArrowLeft'){e.preventDefault();if(e.shiftKey){st.play=false;st.t=Math.max(0,st.t-dur()/100);}else go(-1);}
+  else if(e.key==='Home'){e.preventDefault();$('bReset').click();}
+  else if(e.key==='f'||e.key==='F'){$('bFull').click();}
+  else if(/^[0-9]$/.test(e.key)){const k=e.key==='0'?9:parseInt(e.key)-1;if(k<SIMS.length)select(k,true);}});
+function fromHash(){const h=(location.hash||'').slice(1),i=SIMS.findIndex(s=>s.id===h);return i<0?0:i;}
+window.addEventListener('hashchange',()=>{const i=fromHash();if(i!==st.i)select(i,false);});
+window.addEventListener('resize',fit);
+let last=performance.now();
+function frame(now){const dt=Math.min(0.1,(now-last)/1000);last=now;const s=sim(),d=dur();
+  if(st.play&&d>0){st.t+=dt*s.rate.call(s,P())*(s.loop?1:st.speed);if(st.t>=d){if(s.loop)st.t%=d;else{st.t=d;st.play=false;}}}
+  theme();ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);
+  let ro=[];try{ro=s.draw.call(s,st.t,P())||[];}catch(err){console.error(err);}
+  const roH=ro.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');if(roH!==st.roH){st.roH=roH;$('readouts').innerHTML=roH;}
+  const cs=curStep();const lab=cs.idx>=0&&cs.list[cs.idx]?cs.list[cs.idx].label:'Custom values';
+  $('stepchip').textContent=cs.idx>=0?'Step '+(cs.idx+1)+' / '+cs.list.length:'Custom';
+  if($('steplabel').textContent!==lab){$('steplabel').textContent=lab;$('live').textContent=$('stepchip').textContent+': '+lab;cv.setAttribute('aria-label',s.tab+': '+lab);}
+  $('bPlay').textContent=st.play?'❚❚':'▶';$('bPlay').setAttribute('aria-label',st.play?'Pause':'Play');
+  if(d>0&&!s.loop){$('scrub').value=Math.round(st.t/d*1000);$('time').textContent=s.tfmt(st.t,P());}else if(s.loop){$('scrub').value=Math.round(st.t/d*1000);$('time').textContent=s.tfmt(st.t,P());}
+  requestAnimationFrame(frame);}
+select(fromHash(),false);fit();requestAnimationFrame(frame);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+})();
+</script>
+
+</body></html>

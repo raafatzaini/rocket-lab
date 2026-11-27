@@ -1,0 +1,28 @@
+Rocket Lab overview video: transcript
+Length: 1 minute 43 seconds. Narration is shown as spoken; descriptions of what is on screen are in square brackets.
+
+[0:00] [On screen: Title card: "Rocket Lab", ISAT 483 Space Futures, James Madison University. 15 simulations, 11 languages.]
+Welcome to Rocket Lab: 15 interactive simulations that show how rockets really work, now in 11 languages.
+
+[0:09] [On screen: The Rocket Lab page scrolls from its header to the "On the pad" simulation, where a rocket with force arrows sits on the pad beside force-balance bars.]
+Each tab is a live animation. Play it, pause it, step through it, or scrub the timeline, while the readouts update at every frame and the sliders let you change the numbers.
+
+[0:20] [On screen: Quick views of the Lift-off race, Burning mass and Max Q simulations playing.]
+Start on the launch pad, then race rockets with different thrust-to-weight ratios. Watch acceleration climb as propellant burns away, and see why rockets throttle down through Max Q.
+
+[0:32] [On screen: Quick views of the Rocket equation, Δv budget, Staging, Mass budget, Nozzle and Tank & MEOP simulations.]
+Next, size a rocket. The rocket equation and the Δv budget show what it takes to reach orbit, and staging shows why rockets drop their empty tanks on the way up. Then explore mass budgets, nozzle shape and tank pressure.
+
+[0:47] [On screen: The Stage separation simulation: a normal separation with a checklist ticking off each step, then the "Bolts do not release" failure ending with "Mission lost".]
+Stage separation walks through the riskiest seconds of a launch. Pick a failure, like bolts that will not release or an engine that will not light, and watch the mission unravel step by step.
+
+[0:59] [On screen: Quick views of Booster landing, Ship catch, Orbit insertion and Keeping orbit.]
+Bring the booster home with a perfectly timed landing burn, and catch the ship with the tower's arms. Then insert a spacecraft into orbit, and fight the drag that tries to pull it back down.
+
+[1:11] [On screen: The Booster landing simulation keeps playing while the whole page switches language about once a second through all 11 languages.]
+Every simulation, label and teaching note is available in 11 languages: English, Arabic, Chinese, Spanish, French, German, Japanese, Korean, Portuguese, Italian and Hindi.
+
+[1:24] [On screen: Closing card: free for educators and curious learners, conceived by Raafat Zaini for ISAT 483 Space Futures at James Madison University, developed by Claude. A QR code links to claude.ai/artifact/UzU2taub4PXWFyvwR4HGjK.]
+Rocket Lab was conceived by Raafat Zaini for ISAT 483, Space Futures, at James Madison University, and developed by Claude. It is free for educators and curious learners, with no account needed. Scan the code to start exploring.
+
+Rocket Lab: https://claude.ai/artifact/UzU2taub4PXWFyvwR4HGjK

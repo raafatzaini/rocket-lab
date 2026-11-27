@@ -1,0 +1,111 @@
+1
+00:00:01,100 --> 00:00:02,708
+Welcome to Rocket Lab:
+
+2
+00:00:02,708 --> 00:00:07,168
+15 interactive simulations that show how rockets really work,
+
+3
+00:00:07,168 --> 00:00:08,631
+now in 11 languages.
+
+4
+00:00:09,533 --> 00:00:13,531
+Each tab is a live animation. Play it, pause it, step through it,
+
+5
+00:00:13,531 --> 00:00:14,884
+or scrub the timeline,
+
+6
+00:00:14,884 --> 00:00:20,051
+while the readouts update at every frame and the sliders let you change the numbers.
+
+7
+00:00:20,867 --> 00:00:22,354
+Start on the launch pad,
+
+8
+00:00:22,354 --> 00:00:25,887
+then race rockets with different thrust-to-weight ratios.
+
+9
+00:00:25,887 --> 00:00:28,985
+Watch acceleration climb as propellant burns away,
+
+10
+00:00:28,985 --> 00:00:31,960
+and see why rockets throttle down through Max Q.
+
+11
+00:00:32,767 --> 00:00:34,086
+Next, size a rocket.
+
+12
+00:00:34,086 --> 00:00:38,836
+The rocket equation and the Δv budget show what it takes to reach orbit,
+
+13
+00:00:38,836 --> 00:00:43,255
+and staging shows why rockets drop their empty tanks on the way up.
+
+14
+00:00:43,255 --> 00:00:47,081
+Then explore mass budgets, nozzle shape and tank pressure.
+
+15
+00:00:47,867 --> 00:00:51,730
+Stage separation walks through the riskiest seconds of a launch.
+
+16
+00:00:51,730 --> 00:00:52,636
+Pick a failure,
+
+17
+00:00:52,636 --> 00:00:56,620
+like bolts that will not release or an engine that will not light,
+
+18
+00:00:56,620 --> 00:00:59,216
+and watch the mission unravel step by step.
+
+19
+00:01:00,000 --> 00:01:03,481
+Bring the booster home with a perfectly timed landing burn,
+
+20
+00:01:03,481 --> 00:01:08,084
+and catch the ship with the tower's arms. Then insert a spacecraft into orbit,
+
+21
+00:01:08,084 --> 00:01:11,093
+and fight the drag that tries to pull it back down.
+
+22
+00:01:11,900 --> 00:01:16,955
+Every simulation, label and teaching note is available in 11 languages:
+
+23
+00:01:16,955 --> 00:01:21,796
+English, Arabic, Chinese, Spanish, French, German, Japanese, Korean,
+
+24
+00:01:21,796 --> 00:01:23,932
+Portuguese, Italian and Hindi.
+
+25
+00:01:24,733 --> 00:01:29,653
+Rocket Lab was conceived by Raafat Zaini for ISAT 483, Space Futures,
+
+26
+00:01:29,653 --> 00:01:33,432
+at James Madison University, and developed by Claude.
+
+27
+00:01:33,432 --> 00:01:38,423
+It is free for educators and curious learners, with no account needed.
+
+28
+00:01:38,423 --> 00:01:40,776
+Scan the code to start exploring.
